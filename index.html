@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
   <title>Midsummer Night · 观影书架</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,700&family=Playfair+Display:ital,wght@1,700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div class="page-shell">
-    <!-- Header -->
     <header class="site-header">
       <div class="brand-block">
         <div class="brand-kicker">PRIVATE ARCHIVE · PERSONAL CINEMA SHELF</div>
@@ -26,18 +28,12 @@
           更新于 <span id="statUpdated">-</span>
         </p>
       </div>
-
       <div class="header-actions">
-        <button type="button" id="btnImportPreview" class="ghost-btn" title="导入豆瓣 CSV、导出进度备份或批量拉取 TMDB 海报">
-          数据与海报
-        </button>
-        <button type="button" id="btnTheme" class="ghost-btn" title="切换暗夜影院 / 浅色纸感">
-          浅色纸感
-        </button>
+        <button type="button" id="btnImportPreview" class="ghost-btn" title="导入豆瓣 CSV、导出进度备份或批量拉取 TMDB 海报">数据与海报</button>
+        <button type="button" id="btnTheme" class="ghost-btn" title="切换暗夜影院 / 浅色纸感">浅色纸感</button>
       </div>
     </header>
 
-    <!-- Time Dimension & Quick Jump Navigation -->
     <section class="time-nav-panel" aria-label="按年、月、周浏览">
       <div class="time-nav-top">
         <div class="granularity-tabs" role="tablist" aria-label="时间分组维度">
@@ -50,19 +46,13 @@
       <nav class="sub-time-nav" id="subTimeNav" aria-label="按月份或周次筛选" hidden></nav>
     </section>
 
-    <!-- Filter & Search Bar -->
     <section class="controls-bar" aria-label="搜索与筛选">
       <div class="search-wrap">
         <input id="searchInput" type="search" class="control-input" placeholder="搜译名 / 原名 / 导演 / 类型 / 短评 / 进度备注..." />
       </div>
-
       <div class="filter-group">
-        <button type="button" class="toggle-chip reaction-filter-chip" id="filterLove" data-reaction-filter="love">
-          <span>❤️ 喜欢 <em id="loveChipCount">0</em></span>
-        </button>
-        <button type="button" class="toggle-chip reaction-filter-chip" id="filterDislike" data-reaction-filter="dislike">
-          <span>👎 不喜欢 <em id="dislikeChipCount">0</em></span>
-        </button>
+        <button type="button" class="toggle-chip reaction-filter-chip" id="filterLove" data-reaction-filter="love"><span>❤️ 喜欢 <em id="loveChipCount">0</em></span></button>
+        <button type="button" class="toggle-chip reaction-filter-chip" id="filterDislike" data-reaction-filter="dislike"><span>👎 不喜欢 <em id="dislikeChipCount">0</em></span></button>
         <label class="toggle-chip toggle-chip-partial" id="partialChipWrap">
           <input type="checkbox" id="partialOnly" />
           <span>未看完 <em id="partialChipCount">0</em></span>
@@ -73,10 +63,7 @@
           <option value="4">4★ 及以上</option>
           <option value="3">3★ 及以上</option>
         </select>
-        <label class="toggle-chip">
-          <input type="checkbox" id="commentOnly" />
-          <span>仅看有短评</span>
-        </label>
+        <label class="toggle-chip"><input type="checkbox" id="commentOnly" /><span>仅看有短评</span></label>
         <select id="sortSelect" class="control-select" aria-label="排序方式">
           <option value="watched_desc">按观影时间</option>
           <option value="rating_desc">评分最高</option>
@@ -86,25 +73,20 @@
       </div>
     </section>
 
-    <!-- Physical Wooden Bookshelf Stage -->
     <main id="stage" class="stage" aria-live="polite"></main>
 
-    <!-- Load More -->
     <div id="loadMoreWrap" class="load-more-wrap" hidden>
       <button type="button" id="btnLoadMore" class="load-more-btn">再展开几层书架</button>
       <span id="loadMoreHint" class="load-more-hint"></span>
     </div>
 
-    <!-- Footer -->
     <footer class="site-footer">
-      <span>专属个人观影书架 · 支持双击 <code>index.html</code> 离线打开 · 所有进度编辑自动保存在本机浏览器并可随时导出备份</span>
+      <span>Midsummer Night · 个人观影书架 · 豆瓣自动同步与自定义海报</span>
     </footer>
   </div>
 
-  <!-- Toast notification -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <!-- Movie Detail & Progress Editor Modal -->
   <div id="detailModal" class="modal-backdrop" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitleCn">
       <button type="button" class="modal-close" id="modalClose" aria-label="关闭">✕</button>
@@ -112,17 +94,13 @@
     </div>
   </div>
 
-  <!-- Data / Backup / TMDB Poster Modal -->
   <div id="importModal" class="modal-backdrop" hidden>
     <div class="modal-card modal-card-md" role="dialog" aria-modal="true" aria-labelledby="importTitle">
       <button type="button" class="modal-close" id="importClose" aria-label="关闭">✕</button>
       <h2 id="importTitle" class="import-title">数据管理 · 导出备份与海报补全</h2>
-
       <div class="modal-section">
         <h3 class="modal-section-title">1. 导入豆瓣 CSV / 备份 JSON</h3>
-        <p class="import-desc">
-          拖入豆瓣导出的 <code>.csv</code> 或之前导出的 <code>movies.json</code>，纯本地解析不上传隐私；导入后可保留你现有的观看进度编辑。
-        </p>
+        <p class="import-desc">拖入豆瓣导出的 <code>.csv</code> 或之前导出的 <code>movies.json</code>，纯本地解析不上传隐私；导入后可保留你现有的观看进度与自定义海报编辑。</p>
         <label class="dropzone" id="dropzone">
           <input type="file" id="fileInput" accept=".csv,.json" hidden />
           <span class="dropzone-main">点击选择或拖拽豆瓣 CSV / JSON 到这里</span>
@@ -134,12 +112,9 @@
         </div>
         <div id="importStatus" class="import-status"></div>
       </div>
-
       <div class="modal-section">
-        <h3 class="modal-section-title">2. 免 Key 立即拉取原版高清海报（国内直连，无需配置）</h3>
-        <p class="import-desc">
-          直接从 Apple 官方影视库（iTunes）与 TVMaze 拉取原版海报，无需 API Key、不受跨域拦截，匹配即立刻显示在书架上。
-        </p>
+        <h3 class="modal-section-title">2. 免 Key 立即拉取原版高清海报（国内直连）</h3>
+        <p class="import-desc">直接从 Apple 官方影视库与 TVMaze 补充缺失海报和中文片英文译名，匹配即刻上墙。</p>
         <div class="tmdb-row">
           <select id="freeBatchSelect" class="control-select" aria-label="免Key每次拉取数量">
             <option value="24">补全 24 部</option>
@@ -151,12 +126,9 @@
         </div>
         <div id="freeStatus" class="import-status"></div>
       </div>
-
       <div class="modal-section">
-        <h3 class="modal-section-title">3. 用 TMDB 补全原产国语言原版海报（覆盖国产剧/小众片最全）</h3>
-        <p class="import-desc">
-          优先匹配影片<strong>原产国语言原版海报</strong>（英文片拿英文原版、日片拿日文原版、国剧拿中文原版）。如浏览器内直连失败，直接双击文件夹里的 <code>一键补全TMDB原版海报.bat</code> 即可绕开浏览器跨域限制批量补齐！
-        </p>
+        <h3 class="modal-section-title">3. 用 TMDB 补全原产国语言原版海报</h3>
+        <p class="import-desc">优先匹配影片原产国语言原版海报与英文译名。</p>
         <div class="tmdb-row">
           <input id="tmdbKeyInput" type="password" class="control-input" placeholder="粘贴 32 位 TMDB API 密钥（v3）..." />
           <select id="tmdbBatchSelect" class="control-select" aria-label="每次拉取数量">
@@ -172,7 +144,6 @@
     </div>
   </div>
 
-  <!-- Local dataset for zero-server double-click support -->
   <script src="./data/movies-data.js"></script>
   <script src="./app.js"></script>
 </body>

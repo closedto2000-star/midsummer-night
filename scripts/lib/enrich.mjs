@@ -4,18 +4,10 @@ import path from 'node:path';
 export const DATA_PATH = path.resolve(process.cwd(), 'data', 'movies.json');
 
 export function loadStore(filePath = DATA_PATH) {
-  if (!fs.existsSync(filePath)) {
-    return { updated_at: '', owner: 'Midsummer Night', movies: [] };
-  }
+  if (!fs.existsSync(filePath)) return { updated_at: '', owner: 'Midsummer Night', movies: [] };
   const raw = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-  if (Array.isArray(raw)) {
-    return { updated_at: '', owner: 'Midsummer Night', movies: raw };
-  }
-  return {
-    updated_at: raw.updated_at || '',
-    owner: raw.owner || 'Midsummer Night',
-    movies: Array.isArray(raw.movies) ? raw.movies : [],
-  };
+  if (Array.isArray(raw)) return { updated_at: '', owner: 'Midsummer Night', movies: raw };
+  return { updated_at: raw.updated_at || '', owner: raw.owner || 'Midsummer Night', movies: Array.isArray(raw.movies) ? raw.movies : [] };
 }
 
 export function saveStore(store, filePath = DATA_PATH) {
@@ -26,41 +18,26 @@ export function saveStore(store, filePath = DATA_PATH) {
     if (d !== 0) return d;
     return String(b.douban_id || '').localeCompare(String(a.douban_id || ''));
   });
-
   const width = Math.max(3, String(sorted.length).length);
-  sorted.forEach((m, i) => {
-    m.no = String(sorted.length - i).padStart(width, '0');
-  });
-
-  const payload = {
-    updated_at: new Date().toISOString(),
-    owner: store.owner || 'Midsummer Night',
-    movies: sorted,
-  };
-
+  sorted.forEach((m, i) => { m.no = String(sorted.length - i).padStart(width, '0'); });
+  const payload = { updated_at: new Date().toISOString(), owner: store.owner || 'Midsummer Night', movies: sorted };
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   const jsonText = JSON.stringify(payload, null, 2);
   fs.writeFileSync(filePath, jsonText + '\n', 'utf-8');
-  const jsPath = path.join(path.dirname(filePath), 'movies-data.js');
-  fs.writeFileSync(jsPath, `window.INITIAL_MOVIES_DATA = ${jsonText};\n`, 'utf-8');
+  fs.writeFileSync(path.join(path.dirname(filePath), 'movies-data.js'), `window.INITIAL_MOVIES_DATA = ${jsonText};\n`, 'utf-8');
   return payload;
 }
 
 export function splitDoubanTitle(raw = '') {
   const cleaned = String(raw).replace(/^看过\s*/, '').replace(/\s+/g, ' ').trim();
   const m = cleaned.match(/^(.+?)\s+([A-Za-z0-9À-ž'":.,!?&\-/ ]{3,})$/);
-  if (m && /[\u4e00-\u9fff]/.test(m[1])) {
-    return { title_cn: m[1].trim(), title_orig: m[2].trim() };
-  }
+  if (m && /[\u4e00-\u9fff]/.test(m[1])) return { title_cn: m[1].trim(), title_orig: m[2].trim() };
   return { title_cn: cleaned, title_orig: '' };
 }
 
 export function upgradeDoubanPoster(url = '') {
   if (!url) return '';
-  return String(url)
-    .replace('/s_ratio_poster/', '/l_ratio_poster/')
-    .replace('/m_ratio_poster/', '/l_ratio_poster/')
-    .replace('/spst/', '/lpst/');
+  return String(url).replace('/s_ratio_poster/', '/l_ratio_poster/').replace('/m_ratio_poster/', '/l_ratio_poster/').replace('/spst/', '/lpst/');
 }
 
 export function parseRating(val) {
@@ -75,32 +52,22 @@ export function parseRating(val) {
   return Number(num.toFixed(1));
 }
 
-export function movieIdentity(m) {
-  if (m.douban_id) return `db:${m.douban_id}`;
-  return `title:${(m.title_cn || '').toLowerCase()}|${m.year || ''}`;
-}
+export function movieIdentity(m) { return m.douban_id ? `db:${m.douban_id}` : `title:${(m.title_cn || '').toLowerCase()}|${m.year || ''}`; }
 
 export function mergeMovies(existingList, incomingList) {
   const byKey = new Map();
   for (const m of existingList) byKey.set(movieIdentity(m), { ...m });
-
-  let added = 0;
-  let updated = 0;
-
+  let added = 0; let updated = 0;
   for (const inc of incomingList) {
     const key = movieIdentity(inc);
     const prev = byKey.get(key);
-    if (!prev) {
-      byKey.set(key, { ...inc });
-      added++;
-      continue;
-    }
-
+    if (!prev) { byKey.set(key, { ...inc }); added++; continue; }
     const merged = {
       ...prev,
       title_cn: prev.title_cn || inc.title_cn,
       title_orig: prev.title_orig && !prev.title_orig.endsWith('...') ? prev.title_orig : inc.title_orig || prev.title_orig,
       year: prev.year || inc.year,
+      release_date: prev.release_date || inc.release_date || '',
       director: prev.director || inc.director,
       runtime: prev.runtime || inc.runtime,
       genres: prev.genres?.length ? prev.genres : inc.genres || [],
@@ -112,34 +79,18 @@ export function mergeMovies(existingList, incomingList) {
       poster_tmdb: prev.poster_tmdb || inc.poster_tmdb || '',
       poster_douban: inc.poster_douban || prev.poster_douban || '',
     };
-
-    if (JSON.stringify(merged) !== JSON.stringify(prev)) {
-      byKey.set(key, merged);
-      updated++;
-    }
+    if (JSON.stringify(merged) !== JSON.stringify(prev)) { byKey.set(key, merged); updated++; }
   }
-
   return { movies: Array.from(byKey.values()), added, updated };
 }
 
 function extractSeasonInfo(titleCn = '', titleOrig = '') {
   const cnNumMap = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
-  let season = null;
-  let cleanCn = titleCn;
-  let cleanOrig = titleOrig;
-
+  let season = null; let cleanCn = titleCn; let cleanOrig = titleOrig;
   const cnMatch = titleCn.match(/\s*第([一二三四五六七八九十\d]+)季/);
-  if (cnMatch) {
-    season = cnNumMap[cnMatch[1]] || Number(cnMatch[1]) || null;
-    cleanCn = titleCn.replace(/\s*第[一二三四五六七八九十\d]+季.*$/, '').trim();
-  }
-
+  if (cnMatch) { season = cnNumMap[cnMatch[1]] || Number(cnMatch[1]) || null; cleanCn = titleCn.replace(/\s*第[一二三四五六七八九十\d]+季.*$/, '').trim(); }
   const origMatch = titleOrig.match(/\s*(?:Season|Säsong|Saison|시즌)\s*(\d+)/i);
-  if (origMatch) {
-    if (!season) season = Number(origMatch[1]) || null;
-    cleanOrig = titleOrig.replace(/\s*(?:Season|Säsong|Saison|시즌)\s*\d+.*$/i, '').trim();
-  }
-
+  if (origMatch) { if (!season) season = Number(origMatch[1]) || null; cleanOrig = titleOrig.replace(/\s*(?:Season|Säsong|Saison|시즌)\s*\d+.*$/i, '').trim(); }
   return { season, cleanCn, cleanOrig };
 }
 
@@ -162,16 +113,10 @@ async function tmdbFetch(endpoint, apiKey) {
 
 function pickOriginalPoster(posters = [], origLang = '', fallback = '') {
   if (!Array.isArray(posters) || !posters.length) return fallback;
-  const sortBest = (list) =>
-    [...list].sort((a, b) => (b.vote_average || 0) * Math.log1p(b.vote_count || 1) - (a.vote_average || 0) * Math.log1p(a.vote_count || 1));
-  if (origLang) {
-    const exact = sortBest(posters.filter((p) => p.iso_639_1 === origLang));
-    if (exact.length) return exact[0].file_path;
-  }
-  const en = sortBest(posters.filter((p) => p.iso_639_1 === 'en'));
-  if (en.length) return en[0].file_path;
-  const noLang = sortBest(posters.filter((p) => !p.iso_639_1));
-  if (noLang.length) return noLang[0].file_path;
+  const sortBest = (list) => [...list].sort((a, b) => (b.vote_average || 0) * Math.log1p(b.vote_count || 1) - (a.vote_average || 0) * Math.log1p(a.vote_count || 1));
+  if (origLang) { const exact = sortBest(posters.filter((p) => p.iso_639_1 === origLang)); if (exact.length) return exact[0].file_path; }
+  const en = sortBest(posters.filter((p) => p.iso_639_1 === 'en')); if (en.length) return en[0].file_path;
+  const noLang = sortBest(posters.filter((p) => !p.iso_639_1)); if (noLang.length) return noLang[0].file_path;
   return sortBest(posters)[0]?.file_path || fallback;
 }
 
@@ -188,16 +133,22 @@ export async function enrichWithTmdb(movie, apiKey) {
   const yearOk = movie.year && /^\d{4}$/.test(movie.year);
 
   try {
-    let hit = null;
-    let mediaType = 'movie';
-    outer: for (const type of order) {
-      for (const q of queries) {
-        const yearParam = yearOk && !season ? (type === 'movie' ? `&year=${movie.year}` : `&first_air_date_year=${movie.year}`) : '';
-        let search = await tmdbFetch(`/search/${type}?query=${encodeURIComponent(q)}&language=zh-CN${yearParam}`, apiKey);
-        if (!search.results?.length && yearParam) {
-          search = await tmdbFetch(`/search/${type}?query=${encodeURIComponent(q)}&language=zh-CN`, apiKey);
+    let hit = null; let mediaType = 'movie';
+    if (yearOk && !season) {
+      outerYear: for (const type of order) {
+        for (const q of queries) {
+          const yearParam = type === 'movie' ? `&year=${movie.year}` : `&first_air_date_year=${movie.year}`;
+          const search = await tmdbFetch(`/search/${type}?query=${encodeURIComponent(q)}&language=zh-CN${yearParam}`, apiKey);
+          if (search.results?.length) { hit = search.results[0]; mediaType = type; break outerYear; }
         }
-        if (search.results?.length) { hit = search.results[0]; mediaType = type; break outer; }
+      }
+    }
+    if (!hit) {
+      outerFallback: for (const type of order) {
+        for (const q of queries) {
+          const search = await tmdbFetch(`/search/${type}?query=${encodeURIComponent(q)}&language=zh-CN`, apiKey);
+          if (search.results?.length) { hit = search.results[0]; mediaType = type; break outerFallback; }
+        }
       }
     }
 
@@ -207,14 +158,13 @@ export async function enrichWithTmdb(movie, apiKey) {
     const origLang = hit.original_language || '';
     const langParam = Array.from(new Set([origLang, 'en', 'null'].filter(Boolean))).join(',');
     const detail = await tmdbFetch(`/${mediaType}/${hit.id}?language=zh-CN&append_to_response=credits,images&include_image_language=${langParam}`, apiKey);
-
     const finalOrigLang = detail.original_language || origLang;
     let posterPath = pickOriginalPoster(detail.images?.posters, finalOrigLang, detail.poster_path || hit.poster_path || '');
     if (mediaType === 'tv' && season) {
       try {
-        const seasonDetail = await tmdbFetch(`/tv/${hit.id}/season/${season}?language=zh-CN&append_to_response=images&include_image_language=${langParam}`, apiKey);
-        const seasonPoster = pickOriginalPoster(seasonDetail?.images?.posters, finalOrigLang, seasonDetail?.poster_path || '');
-        if (seasonPoster) posterPath = seasonPoster;
+        const sDetail = await tmdbFetch(`/tv/${hit.id}/season/${season}?language=zh-CN&append_to_response=images&include_image_language=${langParam}`, apiKey);
+        const sp = pickOriginalPoster(sDetail?.images?.posters, finalOrigLang, sDetail?.poster_path || '');
+        if (sp) posterPath = sp;
       } catch {}
     }
 
@@ -222,30 +172,23 @@ export async function enrichWithTmdb(movie, apiKey) {
     const cnTitle = detail.title || detail.name || '';
     const relDate = detail.release_date || detail.first_air_date || '';
     const runtimeNum = detail.runtime || (Array.isArray(detail.episode_run_time) ? detail.episode_run_time[0] : 0);
-
     let director = '';
-    if (mediaType === 'movie') {
-      director = (detail.credits?.crew || []).filter((c) => c.job === 'Director').map((c) => c.name).slice(0, 2).join(' / ');
-    } else if (Array.isArray(detail.created_by) && detail.created_by.length) {
-      director = detail.created_by.map((c) => c.name).slice(0, 2).join(' / ');
-    }
+    if (mediaType === 'movie') director = (detail.credits?.crew || []).filter((c) => c.job === 'Director').map((c) => c.name).slice(0, 2).join(' / ');
+    else if (Array.isArray(detail.created_by) && detail.created_by.length) director = detail.created_by.map((c) => c.name).slice(0, 2).join(' / ');
 
     if (!movie.title_cn && cnTitle) movie.title_cn = cnTitle;
     if (origTitle && (origTruncated || !movie.title_orig)) {
-      if (origTitle !== movie.title_cn) {
-        movie.title_orig = season && !/season/i.test(origTitle) ? `${origTitle} Season ${season}` : origTitle;
-      }
+      if (origTitle !== movie.title_cn) movie.title_orig = season && !/season/i.test(origTitle) ? `${origTitle} Season ${season}` : origTitle;
     }
     if ((!movie.title_orig || /^(zh|cn|yue)$/i.test(finalOrigLang)) && !movie.title_en) {
       try {
         const enDetail = await tmdbFetch(`/${mediaType}/${hit.id}?language=en-US`, apiKey);
         const enTitle = enDetail.title || enDetail.name || '';
-        if (enTitle && /[A-Za-z]/.test(enTitle)) {
-          movie.title_en = season && !/season/i.test(enTitle) ? `${enTitle} Season ${season}` : enTitle;
-        }
+        if (enTitle && /[A-Za-z]/.test(enTitle)) movie.title_en = season && !/season/i.test(enTitle) ? `${enTitle} Season ${season}` : enTitle;
       } catch {}
     }
     if (!movie.year && relDate) movie.year = relDate.slice(0, 4);
+    if (!movie.release_date && relDate) movie.release_date = relDate;
     if (!movie.director && director) movie.director = director;
     if (!movie.runtime && runtimeNum) movie.runtime = `${runtimeNum}m`;
     if ((!movie.genres || !movie.genres.length) && Array.isArray(detail.genres)) movie.genres = detail.genres.map((g) => g.name).slice(0, 4);

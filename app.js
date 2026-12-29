@@ -228,10 +228,7 @@
     const cur = state.movies.find((x) => movieKey(x) === key);
     const next = (cur?.reaction || '') === value ? '' : value;
     state.edits[key] = { ...(state.edits[key] || {}), reaction: next };
-    saveEdits();
-    applyEditsToMovies();
-    updateHeaderStats();
-    render();
+    saveEdits(); applyEditsToMovies(); updateHeaderStats(); render();
   }
 
   function renderProgressStrip(m, key) {
@@ -262,14 +259,14 @@
       if (state.commentOnly && !(m.comment || '').trim()) return false;
       if (q) {
         const note = m.progress && m.progress.note ? m.progress.note : '';
-        const hay = `${m.title_cn || ''} ${m.title_orig || ''} ${m.title_en || ''} ${m.director || ''} ${(m.genres || []).join(' ')} ${m.comment || ''} ${note} ${m.year || ''}`.toLowerCase();
+        const hay = `${m.title_cn || ''} ${m.title_orig || ''} ${m.title_en || ''} ${m.director || ''} ${(m.genres || []).join(' ')} ${m.comment || ''} ${note} ${m.year || ''} ${m.release_date || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
     list.sort((a, b) => {
       if (state.sort === 'rating_desc') return (Number(b.rating) || 0) - (Number(a.rating) || 0) || (b.watched_date || '').localeCompare(a.watched_date || '');
-      if (state.sort === 'year_desc') return Number(b.year || 0) - Number(a.year || 0) || (b.watched_date || '').localeCompare(a.watched_date || '');
+      if (state.sort === 'year_desc') return (b.release_date || b.year || '').localeCompare(a.release_date || a.year || '') || (b.watched_date || '').localeCompare(a.watched_date || '');
       return (b.watched_date || '').localeCompare(a.watched_date || '');
     });
     return list;
@@ -388,16 +385,16 @@
         const prog = getProgressDisplay(m);
         const hasComment = Boolean((m.comment || '').trim());
         const tipTitle = prog ? `${m.title_cn} · ${prog.label}${prog.pct !== null ? ` (${prog.pct}%)` : ''}` : m.title_cn;
-        return `<div class="shelf-case-item"><button type="button" class="quick-edit-btn" data-edit="${escapeHtml(key)}" title="编辑未看完进度（分钟/集数）">✎ 进度</button><button type="button" class="shelf-case-btn" data-open="${escapeHtml(key)}" title="${escapeHtml(tipTitle)}">${isLatest ? `<span class="shelf-badge" style="background:${accent}">最新观看</span>` : ''}<div class="case-3d">${renderPosterImg(m)}${hasComment ? '<span class="case-comment-dot">短评</span>' : ''}${renderPosterHairline(m)}</div></button></div>`;
+        return `<div class="shelf-case-item"><button type="button" class="quick-edit-btn" data-edit="${escapeHtml(key)}" title="编辑海报、译名、日期与进度">✎ 编辑</button><button type="button" class="shelf-case-btn" data-open="${escapeHtml(key)}" title="${escapeHtml(tipTitle)}">${isLatest ? `<span class="shelf-badge" style="background:${accent}">最新观看</span>` : ''}<div class="case-3d">${renderPosterImg(m)}${hasComment ? '<span class="case-comment-dot">短评</span>' : ''}${renderPosterHairline(m)}</div></button></div>`;
       }).join('')}</div><div class="wood-plank-top"></div><div class="wood-plank-front"><div class="shelf-plates">${row.map((m) => {
         const key = movieKey(m);
-        const dateShort = (m.watched_date || '').slice(5);
         const stars = formatCompactStars(m.rating);
         const doubanUrl = getDoubanUrl(m);
         const lbUrl = getLetterboxdUrl(m);
         const subtitle = getSubtitleTitle(m);
         const reaction = m.reaction || '';
-        return `<div class="shelf-plate"><div class="plate-clickable" data-open="${escapeHtml(key)}"><div class="plate-cn" title="${escapeHtml(m.title_cn)}">${escapeHtml(m.title_cn)}</div><div class="plate-orig" title="${escapeHtml(subtitle)}">${escapeHtml(subtitle)}</div><div class="plate-meta"><span>${escapeHtml([m.year, dateShort].filter(Boolean).join(' · '))}</span>${stars ? `<span class="plate-stars">${stars}</span>` : ''}</div></div><div class="plate-links"><a class="plate-link plate-link-douban" href="${escapeHtml(doubanUrl)}" target="_blank" rel="noopener noreferrer" title="打开豆瓣电影介绍">豆瓣 ↗</a><a class="plate-link plate-link-lb" href="${escapeHtml(lbUrl)}" target="_blank" rel="noopener noreferrer" title="打开 Letterboxd 介绍">LB ↗</a><span class="plate-reactions"><button type="button" class="react-btn ${reaction === 'love' ? 'is-active-love' : ''}" data-react="love" data-key="${escapeHtml(key)}" title="喜欢 ❤️" aria-pressed="${reaction === 'love'}">❤️</button><button type="button" class="react-btn ${reaction === 'dislike' ? 'is-active-dislike' : ''}" data-react="dislike" data-key="${escapeHtml(key)}" title="不喜欢 👎" aria-pressed="${reaction === 'dislike'}">👎</button></span></div></div>`;
+        const releaseDisp = m.release_date || m.year || '';
+        return `<div class="shelf-plate"><div class="plate-clickable" data-open="${escapeHtml(key)}"><div class="plate-cn" title="${escapeHtml(m.title_cn)}">${escapeHtml(m.title_cn)}</div><div class="plate-orig" title="${escapeHtml(subtitle)}">${escapeHtml(subtitle)}</div><div class="plate-meta"><span class="plate-date" title="首播 / 上映日期">${escapeHtml(releaseDisp)}</span>${stars ? `<span class="plate-stars">${stars}</span>` : ''}</div></div><div class="plate-links"><a class="plate-link plate-link-douban" href="${escapeHtml(doubanUrl)}" target="_blank" rel="noopener noreferrer" title="打开豆瓣电影介绍">豆瓣 ↗</a><a class="plate-link plate-link-lb" href="${escapeHtml(lbUrl)}" target="_blank" rel="noopener noreferrer" title="打开 Letterboxd 介绍">LB ↗</a><span class="plate-reactions"><button type="button" class="react-btn ${reaction === 'love' ? 'is-active-love' : ''}" data-react="love" data-key="${escapeHtml(key)}" title="喜欢 ❤️" aria-pressed="${reaction === 'love'}">❤️</button><button type="button" class="react-btn ${reaction === 'dislike' ? 'is-active-dislike' : ''}" data-react="dislike" data-key="${escapeHtml(key)}" title="不喜欢 👎" aria-pressed="${reaction === 'dislike'}">👎</button></span></div></div>`;
       }).join('')}</div></div></div>`).join('')}</section>`;
     }).join('');
 
@@ -415,11 +412,33 @@
     }
   }
 
-  function openDetailModal(key, focusProgress = false) {
+  function compressPosterImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('读取图片失败'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('不支持的图片格式'));
+        img.onload = () => {
+          const scale = Math.min(1, 440 / img.width, 660 / img.height);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.86));
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function openDetailModal(key, focusEditor = false) {
     const m = state.movies.find((x) => movieKey(x) === key);
     if (!m) return;
     const [, , , accent] = getPalette(m);
-    const metaParts = [m.year, m.director, m.runtime, (m.genres || []).join(' / ')].filter(Boolean);
+    const metaParts = [m.director, m.runtime, (m.genres || []).join(' / ')].filter(Boolean);
+    const releaseDisp = m.release_date || m.year || '';
     const doubanUrl = getDoubanUrl(m);
     const lbUrl = getLetterboxdUrl(m);
     const existingProg = m.progress || { status: 'completed', unit: 'minutes', watched: '', total: '', note: '' };
@@ -431,6 +450,7 @@
     const initTotal = existingProg.total || (draftUnit === 'minutes' && defaultRuntime ? defaultRuntime : '');
     const initNote = existingProg.note || '';
     const hasCustomEdit = Boolean(state.edits[key]);
+    let draftPosterValue = m.poster_tmdb || '';
 
     els.modalBody.innerHTML = `
       <div class="modal-poster">
@@ -440,8 +460,8 @@
       <div class="detail-info">
         <span class="pill-tag" style="background:${accent}">#${escapeHtml(m.no || '')} · 观看于 ${escapeHtml(m.watched_date || '未标注日期')}</span>
         <h2 id="modalTitleCn" class="detail-cn">${escapeHtml(m.title_cn)}</h2>
-        ${getSubtitleTitle(m) ? `<p class="detail-orig">${escapeHtml(getSubtitleTitle(m))}</p>` : ''}
-        ${metaParts.length ? `<div class="detail-meta">${metaParts.map(escapeHtml).join(' · ')}</div>` : ''}
+        <p class="detail-orig" id="modalSubtitlePreview">${escapeHtml(getSubtitleTitle(m))}</p>
+        <div class="detail-meta">${releaseDisp ? `<span class="detail-release-date" title="首播 / 上映日期">${escapeHtml(releaseDisp)}</span>` : ''}${metaParts.map(escapeHtml).join(' · ')}</div>
         <div class="detail-stars">${m.rating ? `${formatStars(m.rating)} (${m.rating})` : '未评分'}</div>
         ${m.comment ? `<div class="detail-comment">${escapeHtml(m.comment)}</div>` : '<p class="detail-meta">暂无短评。</p>'}
         <div class="ext-links">
@@ -454,60 +474,43 @@
           </span>
         </div>
         <div class="progress-editor" id="progressEditor">
-          <div class="editor-header">
-            <h3 class="editor-title">观看进度记录</h3>
-            <div class="segmented-control" role="group">
-              <button type="button" class="seg-btn ${draftStatus === 'completed' ? 'is-active' : ''}" data-status="completed">✓ 已看完</button>
-              <button type="button" class="seg-btn ${draftStatus === 'partial' ? 'is-active-partial' : ''}" data-status="partial">未看完 / 弃看</button>
+          <div class="editor-tabs" role="tablist">
+            <button type="button" class="editor-tab-btn is-active" data-edtab="meta">🎨 海报与译名</button>
+            <button type="button" class="editor-tab-btn" data-edtab="progress">⏳ 未看完进度与短评</button>
+          </div>
+          <div class="editor-pane" id="paneMeta">
+            <div class="more-edit-body" style="margin-top:0">
+              <div class="poster-upload-row">
+                <label class="poster-upload-btn"><input type="file" id="posterFileUpload" accept="image/*" hidden /><span>📁 本地上传自定义海报</span></label>
+                <input type="url" id="editPosterUrl" class="control-input" style="flex:1;min-width:170px" value="${escapeHtml(draftPosterValue.startsWith('data:') ? '' : draftPosterValue)}" placeholder="${draftPosterValue.startsWith('data:') ? '已使用本地上传海报（可重传或粘贴新链接）' : '或粘贴海报图片 URL（https://...）'}" />
+              </div>
+              <div class="field-row"><span class="field-label">英文/原名</span><input type="text" id="editSubtitle" class="control-input" style="flex:1" value="${escapeHtml(getSubtitleTitle(m))}" placeholder="中文影片填英文译名（如 The Prisoner of Beauty），外语片填原名" /></div>
+              <div class="field-row"><span class="field-label">中文片名</span><input type="text" id="editTitleCn" class="control-input" style="flex:1" value="${escapeHtml(m.title_cn || '')}" placeholder="中文片名" /></div>
+              <div class="field-row"><span class="field-label">首播日期</span><input type="text" id="editReleaseDate" class="control-input" style="flex:1" value="${escapeHtml(releaseDisp)}" placeholder="例如 2025-05-13" /></div>
+              <div class="field-row"><span class="field-label">Letterboxd</span><input type="url" id="editLbUrl" class="control-input" style="flex:1" value="${escapeHtml(m.letterboxd_url || '')}" placeholder="选填：自定义 Letterboxd 精确影片链接" /></div>
             </div>
           </div>
-          <div class="partial-fields" id="partialFields" ${draftStatus === 'partial' ? '' : 'hidden'}>
-            <div class="field-row">
-              <span class="field-label">计量方式</span>
+          <div class="editor-pane" id="paneProgress" hidden>
+            <div class="editor-header">
+              <h3 class="editor-title">观看完成状态</h3>
               <div class="segmented-control" role="group">
-                <button type="button" class="seg-btn ${draftUnit === 'minutes' ? 'is-active' : ''}" data-unit="minutes">按分钟（电影）</button>
-                <button type="button" class="seg-btn ${draftUnit === 'episodes' ? 'is-active' : ''}" data-unit="episodes">按集数（剧集）</button>
+                <button type="button" class="seg-btn ${draftStatus === 'completed' ? 'is-active' : ''}" data-status="completed">✓ 已看完</button>
+                <button type="button" class="seg-btn ${draftStatus === 'partial' ? 'is-active-partial' : ''}" data-status="partial">未看完 / 弃看</button>
               </div>
             </div>
-            <div class="field-row">
-              <span class="field-label" id="watchedLabel">${draftUnit === 'episodes' ? '看到第几集' : '已看分钟'}</span>
-              <input type="number" id="inputWatched" class="num-input" min="0" step="1" value="${escapeHtml(initWatched)}" placeholder="${draftUnit === 'episodes' ? '如 12' : '如 15'}" />
-              <span style="color:var(--muted)">/</span>
-              <input type="number" id="inputTotal" class="num-input" min="0" step="1" value="${escapeHtml(initTotal)}" placeholder="${draftUnit === 'episodes' ? '总集数(选填)' : '总时长(选填)'}" />
-              <span id="unitSuffix" style="font-size:12px;color:var(--muted)">${draftUnit === 'episodes' ? '集' : '分钟'}</span>
-              <span id="livePctPill" class="pct-pill" hidden>0%</span>
+            <div class="partial-fields" id="partialFields" ${draftStatus === 'partial' ? '' : 'hidden'}>
+              <div class="field-row"><span class="field-label">计量方式</span><div class="segmented-control" role="group"><button type="button" class="seg-btn ${draftUnit === 'minutes' ? 'is-active' : ''}" data-unit="minutes">按分钟（电影）</button><button type="button" class="seg-btn ${draftUnit === 'episodes' ? 'is-active' : ''}" data-unit="episodes">按集数（剧集）</button></div></div>
+              <div class="field-row"><span class="field-label" id="watchedLabel">${draftUnit === 'episodes' ? '看到第几集' : '已看分钟'}</span><input type="number" id="inputWatched" class="num-input" min="0" step="1" value="${escapeHtml(initWatched)}" placeholder="${draftUnit === 'episodes' ? '如 12' : '如 15'}" /><span style="color:var(--muted)">/</span><input type="number" id="inputTotal" class="num-input" min="0" step="1" value="${escapeHtml(initTotal)}" placeholder="${draftUnit === 'episodes' ? '总集数(选填)' : '总时长(选填)'}" /><span id="unitSuffix" style="font-size:12px;color:var(--muted)">${draftUnit === 'episodes' ? '集' : '分钟'}</span><span id="livePctPill" class="pct-pill" hidden>0%</span></div>
+              <div class="field-row" id="sliderRow" hidden><span class="field-label">拖动调节</span><input type="range" id="progressSlider" class="range-slider" min="0" max="100" value="0" /></div>
+              <div class="field-row"><span class="field-label">进度备注</span><input type="text" id="inputProgNote" class="control-input" style="flex:1" value="${escapeHtml(initNote)}" placeholder="选填，例如：第12集弃了 / 看不下去" /></div>
             </div>
-            <div class="field-row" id="sliderRow" hidden>
-              <span class="field-label">拖动调节</span>
-              <input type="range" id="progressSlider" class="range-slider" min="0" max="100" value="0" />
-            </div>
-            <div class="field-row">
-              <span class="field-label">进度备注</span>
-              <input type="text" id="inputProgNote" class="control-input" style="flex:1" value="${escapeHtml(initNote)}" placeholder="选填，例如：第12集弃了 / 看不下去" />
+            <div class="more-edit-body" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+              <div class="field-row"><span class="field-label">我的评分</span><select id="editRating" class="control-select"><option value="0" ${!m.rating ? 'selected' : ''}>未评分</option><option value="5" ${Math.round(m.rating) === 5 ? 'selected' : ''}>★★★★★ (5)</option><option value="4" ${Math.round(m.rating) === 4 ? 'selected' : ''}>★★★★☆ (4)</option><option value="3" ${Math.round(m.rating) === 3 ? 'selected' : ''}>★★★☆☆ (3)</option><option value="2" ${Math.round(m.rating) === 2 ? 'selected' : ''}>★★☆☆☆ (2)</option><option value="1" ${Math.round(m.rating) === 1 ? 'selected' : ''}>★☆☆☆☆ (1)</option></select></div>
+              <textarea id="editComment" class="edit-textarea" placeholder="写下你的短评...">${escapeHtml(m.comment || '')}</textarea>
             </div>
           </div>
-          <details class="more-edit-details">
-            <summary>更多自定义（英文译名/原名、评分、短评、Letterboxd 精确链接或封面图 URL）</summary>
-            <div class="more-edit-body">
-              <input type="text" id="editSubtitle" class="control-input" value="${escapeHtml(getSubtitleTitle(m))}" placeholder="外语原名 / 中文影片的英文译名（显示在书架小字位置）" />
-              <div class="field-row">
-                <span class="field-label">我的评分</span>
-                <select id="editRating" class="control-select">
-                  <option value="0" ${!m.rating ? 'selected' : ''}>未评分</option>
-                  <option value="5" ${Math.round(m.rating) === 5 ? 'selected' : ''}>★★★★★ (5)</option>
-                  <option value="4" ${Math.round(m.rating) === 4 ? 'selected' : ''}>★★★★☆ (4)</option>
-                  <option value="3" ${Math.round(m.rating) === 3 ? 'selected' : ''}>★★★☆☆ (3)</option>
-                  <option value="2" ${Math.round(m.rating) === 2 ? 'selected' : ''}>★★☆☆☆ (2)</option>
-                  <option value="1" ${Math.round(m.rating) === 1 ? 'selected' : ''}>★☆☆☆☆ (1)</option>
-                </select>
-              </div>
-              <textarea id="editComment" class="edit-textarea" placeholder="写下你的短评...">${escapeHtml(m.comment || '')}</textarea>
-              <input type="url" id="editLbUrl" class="control-input" value="${escapeHtml(m.letterboxd_url || '')}" placeholder="Letterboxd 精确条目链接（选填）" />
-              <input type="url" id="editPosterUrl" class="control-input" value="${escapeHtml(m.poster_tmdb || '')}" placeholder="自定义高清海报图片链接（选填，https://...）" />
-            </div>
-          </details>
           <div class="editor-actions">
-            <span class="editor-hint">未看完影片仅在海报底边显示一条细进度线，不占书架高度</span>
+            <span class="editor-hint">修改后立即生效并保存在本机</span>
             <div style="display:flex;gap:8px">
               ${hasCustomEdit ? '<button type="button" id="btnResetEdit" class="ghost-btn">恢复原始</button>' : ''}
               <button type="button" id="btnSaveEdit" class="primary-btn">保存修改</button>
@@ -516,6 +519,43 @@
         </div>
       </div>
     `;
+
+    const paneMeta = document.getElementById('paneMeta');
+    const paneProgress = document.getElementById('paneProgress');
+    els.modalBody.querySelectorAll('[data-edtab]').forEach((tabBtn) => {
+      tabBtn.addEventListener('click', () => {
+        const target = tabBtn.dataset.edtab;
+        els.modalBody.querySelectorAll('[data-edtab]').forEach((b) => b.classList.toggle('is-active', b.dataset.edtab === target));
+        paneMeta.hidden = target !== 'meta';
+        paneProgress.hidden = target !== 'progress';
+      });
+    });
+
+    const posterFileUpload = document.getElementById('posterFileUpload');
+    const editPosterUrl = document.getElementById('editPosterUrl');
+    const editSubtitle = document.getElementById('editSubtitle');
+    const modalSubtitlePreview = document.getElementById('modalSubtitlePreview');
+    const modalCase3d = document.getElementById('modalCase3d');
+
+    function updateModalPosterPreview(src) {
+      const img = modalCase3d.querySelector('img');
+      if (img && src) { img.dataset.step = ''; img.src = src; }
+    }
+
+    posterFileUpload.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressPosterImageFile(file);
+        draftPosterValue = dataUrl;
+        editPosterUrl.value = '';
+        editPosterUrl.placeholder = `已选本地海报：${file.name}（点下方保存修改生效）`;
+        updateModalPosterPreview(dataUrl);
+        showToast('海报已载入预览，点「保存修改」生效');
+      } catch (err) { showToast(err.message || '图片加载失败'); }
+    });
+    editPosterUrl.addEventListener('input', () => { const val = editPosterUrl.value.trim(); if (val) { draftPosterValue = val; updateModalPosterPreview(val); } });
+    editSubtitle.addEventListener('input', () => { if (modalSubtitlePreview) modalSubtitlePreview.textContent = editSubtitle.value.trim(); });
 
     const partialFields = document.getElementById('partialFields');
     const watchedLabel = document.getElementById('watchedLabel');
@@ -527,7 +567,6 @@
     const livePctPill = document.getElementById('livePctPill');
     const inputProgNote = document.getElementById('inputProgNote');
     const modalPosterProgress = document.getElementById('modalPosterProgress');
-    const modalCase3d = document.getElementById('modalCase3d');
 
     function buildDraftProgress() {
       if (draftStatus !== 'partial') return { status: 'completed' };
@@ -593,22 +632,32 @@
 
     document.getElementById('btnSaveEdit').addEventListener('click', () => {
       const subVal = document.getElementById('editSubtitle').value.trim();
+      const titleCnVal = document.getElementById('editTitleCn').value.trim();
+      const relDateVal = document.getElementById('editReleaseDate').value.trim();
+      const urlFieldVal = editPosterUrl.value.trim();
+      const finalPoster = urlFieldVal || draftPosterValue;
       const nextEdit = {
         ...(state.edits[key] || {}),
         progress: buildDraftProgress(),
         rating: Number(document.getElementById('editRating').value) || 0,
         comment: document.getElementById('editComment').value.trim(),
         letterboxd_url: document.getElementById('editLbUrl').value.trim(),
-        poster_tmdb: document.getElementById('editPosterUrl').value.trim(),
+        poster_tmdb: finalPoster,
       };
+      if (titleCnVal && titleCnVal !== m.title_cn) nextEdit.title_cn = titleCnVal;
+      if (relDateVal !== (m.release_date || m.year || '')) nextEdit.release_date = relDateVal;
       if (subVal !== getSubtitleTitle(m)) {
-        if (isPureChinese(m.title_cn || '') && (!m.title_orig || isPureChinese(m.title_orig))) nextEdit.title_en = subVal;
-        else nextEdit.title_orig = subVal;
+        if (isPureChinese(titleCnVal || m.title_cn || '') && (!m.title_orig || isPureChinese(m.title_orig))) {
+          nextEdit.title_en = subVal;
+          nextEdit.title_orig = '';
+        } else {
+          nextEdit.title_orig = subVal;
+        }
       }
       state.edits[key] = nextEdit;
       saveEdits(); applyEditsToMovies(); updateHeaderStats(); render();
       els.detailModal.hidden = true;
-      showToast('已保存影片修改');
+      showToast('已保存海报与影片信息修改');
     });
 
     const resetBtn = document.getElementById('btnResetEdit');
@@ -617,17 +666,13 @@
         delete state.edits[key];
         saveEdits(); applyEditsToMovies(); updateHeaderStats(); render();
         els.detailModal.hidden = true;
-        showToast('已恢复为豆瓣原始导入记录');
+        showToast('已恢复为原始导入记录');
       });
     }
 
-    if (focusProgress && draftStatus !== 'partial') {
-      const partialBtn = els.modalBody.querySelector('[data-status="partial"]');
-      if (partialBtn) partialBtn.click();
-    } else { syncPreview(); }
-
+    syncPreview();
     els.detailModal.hidden = false;
-    if (focusProgress) setTimeout(() => inputWatched.focus(), 60);
+    if (focusEditor) setTimeout(() => editSubtitle.focus(), 60);
   }
 
   function parseCsvText(text) {
@@ -678,7 +723,8 @@
       const doubanId = String(item.douban_id || item['豆瓣条目ID'] || item['条目ID'] || (idMatch ? idMatch[1] : '')).trim();
       const titleOrig = String(item.title_orig || item['原名/别名'] || item['原名'] || item['英文名'] || item.original_title || '').trim();
       const info = String(item['影片信息'] || '').trim();
-      const year = String(item.year || item['年份'] || (info.match(/(19|20)\d{2}/)?.[0] || '')).slice(0, 4);
+      const relDate = item.release_date || (info.match(/(19|20)\d{2}-\d{2}-\d{2}/)?.[0] || '') || (info.match(/(19|20)\d{2}-\d{2}/)?.[0] || '');
+      const year = String(item.year || item['年份'] || (relDate || info).match(/(19|20)\d{2}/)?.[0] || '').slice(0, 4);
       const runtime = item.runtime || (info.match(/(\d+)\s*分钟/) ? `${info.match(/(\d+)\s*分钟/)[1]}m` : '');
       const genres = Array.isArray(item.genres) ? item.genres : info.split(/\s*\/\s*/).filter((t) => knownGenres.has(t)).slice(0, 4);
       const dateRaw = item.watched_date || item['标记日期'] || item['创建时间'] || item['标记时间'] || item['观看日期'] || item.date || '';
@@ -687,7 +733,7 @@
       const rating = parseRatingValue(item['星级'] || item.rating || item['我的评分(10分)'] || item['我的评分'] || item['评分']);
       const comment = String(item.comment || item['短评'] || item['评论'] || item['我的短评'] || '').replace(/\s*\(\d+\s*有用\)\s*$/, '').trim();
       const posterDouban = String(item.poster_douban || item['封面链接'] || item['封面'] || item.cover || '').replace('/s_ratio_poster/', '/l_ratio_poster/').replace('/m_ratio_poster/', '/l_ratio_poster/');
-      return { no: '', douban_id: doubanId, title_cn: titleCn, title_orig: titleOrig, title_en: item.title_en || '', year, director: item.director || item['导演'] || '', runtime, genres, watched_date: watched, rating, comment, douban_url: url ? (url.endsWith('/') ? url : `${url}/`) : doubanId ? `https://movie.douban.com/subject/${doubanId}/` : '', letterboxd_url: item.letterboxd_url || '', tmdb_url: item.tmdb_url || '', poster_tmdb: item.poster_tmdb || '', poster_douban: posterDouban, progress: item.progress || undefined, reaction: item.reaction || '' };
+      return { no: '', douban_id: doubanId, title_cn: titleCn, title_orig: titleOrig, title_en: item.title_en || '', year, release_date: relDate || year, director: item.director || item['导演'] || '', runtime, genres, watched_date: watched, rating, comment, douban_url: url ? (url.endsWith('/') ? url : `${url}/`) : doubanId ? `https://movie.douban.com/subject/${doubanId}/` : '', letterboxd_url: item.letterboxd_url || '', tmdb_url: item.tmdb_url || '', poster_tmdb: item.poster_tmdb || '', poster_douban: posterDouban, progress: item.progress || undefined, reaction: item.reaction || '' };
     }).filter(Boolean);
     cleaned.sort((a, b) => (b.watched_date || '').localeCompare(a.watched_date || ''));
     const width = Math.max(3, String(cleaned.length).length);
@@ -705,10 +751,10 @@
           ? (() => { const parsed = JSON.parse(text); return Array.isArray(parsed) ? parsed : parsed.movies || parsed.items || []; })()
           : parseCsvText(text);
         const imported = normalizeImportedRecords(raw);
-        if (!imported.length) { els.importStatus.textContent = '未识别到有效影视记录，请确认文件为豆瓣导出的 CSV 或 JSON。'; return; }
+        if (!imported.length) { els.importStatus.textContent = '未识别到有效影视记录。'; return; }
         state.rawMovies = imported; applyEditsToMovies(); state.year = 'all'; state.subTime = 'all'; state.visibleLimit = PAGE_STEP; state.updatedAt = new Date().toISOString();
         updateHeaderStats(); render();
-        els.importStatus.textContent = `已导入并上架 ${imported.length} 部影片（原有进度与标签已保留）！`;
+        els.importStatus.textContent = `已导入并上架 ${imported.length} 部影片（原有进度与自定义海报已保留）！`;
       } catch (err) { els.importStatus.textContent = `解析失败：${err.message}`; }
     };
     reader.readAsText(file, 'utf-8');
@@ -859,7 +905,7 @@
     }
     saveEdits(); applyEditsToMovies(); render();
     const wasPaused = freeStopRequested; freeFetching = false; freeStopRequested = false; els.btnFetchFree.disabled = false; els.btnFetchFree.textContent = '🍎 免 Key 拉取原版海报';
-    els.freeStatus.textContent = `${wasPaused ? '已暂停并保存！' : '本批完成！'}共处理 ${done} 部，成功补全 ${matched} 部原版海报/英文译名。${formatPosterCoverage()}`;
+    els.freeStatus.textContent = `${wasPaused ? '已暂停并保存！' : '本批完成！'}共处理 ${done} 部，成功补全 ${matched} 部。${formatPosterCoverage()}`;
     if (matched > 0) showToast(`成功补全 ${matched} 部原版海报/英文译名`);
   }
 
@@ -890,10 +936,10 @@
         }
       } catch (err) {
         const msg = String(err.message || err);
-        if (msg.includes('401') || msg.includes('403')) { abortReason = `TMDB 鉴权失败（${msg}），请检查 API Key。`; break; }
+        if (msg.includes('401') || msg.includes('403')) { abortReason = `TMDB 鉴权失败（${msg}）。`; break; }
         failed++;
         if (failed >= 3 && matched === 0) {
-          abortReason = isBearer && window.location.protocol === 'file:' ? `离线页面用超长 v4 Token 会被跨域拦截，请改用 32 位 API 密钥（v3）。` : `无法连接 api.themoviedb.org（${msg}），建议用 GitHub Actions 云端一键补全全部 1,740 部。`;
+          abortReason = isBearer && window.location.protocol === 'file:' ? `离线页面请使用 32 位 API 密钥（v3）。` : `无法连接 api.themoviedb.org（${msg}）。`;
           break;
         }
       }
@@ -925,7 +971,6 @@
 
   function applyTheme(theme) { document.documentElement.setAttribute('data-theme', theme); els.btnTheme.textContent = theme === 'dark' ? '浅色纸感' : '暗夜影院'; try { localStorage.setItem(STORAGE_THEME_KEY, theme); } catch {} }
   els.btnTheme.addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
-
   els.modalClose.addEventListener('click', () => (els.detailModal.hidden = true));
   els.detailModal.addEventListener('click', (e) => { if (e.target === els.detailModal) els.detailModal.hidden = true; });
   els.btnImportPreview.addEventListener('click', () => { els.importStatus.textContent = ''; if (!freeFetching) els.freeStatus.textContent = formatPosterCoverage(); if (!tmdbFetching) els.tmdbStatus.textContent = formatPosterCoverage(); try { els.tmdbKeyInput.value = localStorage.getItem(STORAGE_TMDB_KEY) || ''; } catch {} els.importModal.hidden = false; });
