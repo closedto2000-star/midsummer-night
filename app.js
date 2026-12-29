@@ -29,6 +29,7 @@
     query: '',
     minRating: 0,
     commentOnly: false,
+    showWatchedDate: false,
     partialOnly: false,
     reactionFilter: '',
     sort: 'watched_desc',
@@ -49,6 +50,8 @@
     searchInput: document.getElementById('searchInput'),
     ratingFilter: document.getElementById('ratingFilter'),
     commentOnly: document.getElementById('commentOnly'),
+    showWatchedDate: document.getElementById('showWatchedDate'),
+    showWatchedWrap: document.getElementById('showWatchedWrap'),
     partialOnly: document.getElementById('partialOnly'),
     partialChipWrap: document.getElementById('partialChipWrap'),
     partialChipCount: document.getElementById('partialChipCount'),
@@ -397,6 +400,7 @@
     const allFiltered = getFilteredMovies();
     els.resultCount.textContent = `匹配 ${allFiltered.length} 部`;
     if (els.partialChipWrap) els.partialChipWrap.classList.toggle('is-checked', state.partialOnly);
+    if (els.showWatchedWrap) els.showWatchedWrap.classList.toggle('is-checked', state.showWatchedDate);
     if (!allFiltered.length) { els.stage.innerHTML = '<div class="empty-state">没有找到符合条件的影片，试试清空关键词或切换筛选条件。</div>'; els.loadMoreWrap.hidden = true; return; }
     const visible = allFiltered.slice(0, state.visibleLimit);
     const cols = getColumns();
@@ -443,7 +447,7 @@
         const subtitle = getSubtitleTitle(m);
         const reaction = m.reaction || '';
         const releaseDisp = m.release_date || m.year || '';
-        return `<div class="shelf-plate"><div class="plate-clickable" data-open="${escapeHtml(key)}"><div class="plate-cn" title="${escapeHtml(m.title_cn)}">${escapeHtml(m.title_cn)}</div><div class="plate-orig" title="${escapeHtml(subtitle)}">${escapeHtml(subtitle)}</div><div class="plate-meta"><span class="plate-date" title="首播 / 上映日期">${escapeHtml(releaseDisp)}</span>${stars ? `<span class="plate-stars">${stars}</span>` : ''}</div></div><div class="plate-links"><a class="plate-link plate-link-douban" href="${escapeHtml(doubanUrl)}" target="_blank" rel="noopener noreferrer" title="打开豆瓣电影介绍">豆瓣 ↗</a><a class="plate-link plate-link-lb" href="${escapeHtml(lbUrl)}" target="_blank" rel="noopener noreferrer" title="打开 Letterboxd 介绍">LB ↗</a><span class="plate-reactions"><button type="button" class="react-btn ${reaction === 'love' ? 'is-active-love' : ''}" data-react="love" data-key="${escapeHtml(key)}" title="喜欢 ❤️" aria-pressed="${reaction === 'love'}">❤️</button><button type="button" class="react-btn ${reaction === 'dislike' ? 'is-active-dislike' : ''}" data-react="dislike" data-key="${escapeHtml(key)}" title="踩雷 💣" aria-pressed="${reaction === 'dislike'}">💣</button></span></div></div>`;
+        return `<div class="shelf-plate"><div class="plate-clickable" data-open="${escapeHtml(key)}"><div class="plate-cn" title="${escapeHtml(m.title_cn)}">${escapeHtml(m.title_cn)}</div><div class="plate-orig" title="${escapeHtml(subtitle)}">${escapeHtml(subtitle)}</div><div class="plate-meta"><span class="plate-date" title="首播 / 上映日期">${escapeHtml(releaseDisp)}</span>${stars ? `<span class="plate-stars">${stars}</span>` : ''}</div>${state.showWatchedDate ? `<div class="plate-watched" title="豆瓣标记看过日期"><span class="plate-watched-label">观于</span><span class="plate-watched-val">${escapeHtml(m.watched_date || '未标注')}</span></div>` : ''}</div><div class="plate-links"><a class="plate-link plate-link-douban" href="${escapeHtml(doubanUrl)}" target="_blank" rel="noopener noreferrer" title="打开豆瓣电影介绍">豆瓣 ↗</a><a class="plate-link plate-link-lb" href="${escapeHtml(lbUrl)}" target="_blank" rel="noopener noreferrer" title="打开 Letterboxd 介绍">LB ↗</a><span class="plate-reactions"><button type="button" class="react-btn ${reaction === 'love' ? 'is-active-love' : ''}" data-react="love" data-key="${escapeHtml(key)}" title="喜欢 ❤️" aria-pressed="${reaction === 'love'}">❤️</button><button type="button" class="react-btn ${reaction === 'dislike' ? 'is-active-dislike' : ''}" data-react="dislike" data-key="${escapeHtml(key)}" title="踩雷 💣" aria-pressed="${reaction === 'dislike'}">💣</button></span></div></div>`;
       }).join('')}</div></div></div>`).join('')}</section>`;
     }).join('');
 
@@ -1084,6 +1088,7 @@
   els.searchInput.addEventListener('input', (e) => { state.query = e.target.value; state.visibleLimit = PAGE_STEP; render(); });
   els.ratingFilter.addEventListener('change', (e) => { state.minRating = Number(e.target.value) || 0; state.visibleLimit = PAGE_STEP; render(); });
   els.commentOnly.addEventListener('change', (e) => { state.commentOnly = e.target.checked; state.visibleLimit = PAGE_STEP; render(); });
+  if (els.showWatchedDate) els.showWatchedDate.addEventListener('change', (e) => { state.showWatchedDate = e.target.checked; render(); });
   if (els.partialOnly) els.partialOnly.addEventListener('change', (e) => { state.partialOnly = e.target.checked; state.visibleLimit = PAGE_STEP; render(); });
   if (els.filterLove) els.filterLove.addEventListener('click', () => { state.reactionFilter = state.reactionFilter === 'love' ? '' : 'love'; state.visibleLimit = PAGE_STEP; updateHeaderStats(); render(); });
   if (els.filterDislike) els.filterDislike.addEventListener('click', () => { state.reactionFilter = state.reactionFilter === 'dislike' ? '' : 'dislike'; state.visibleLimit = PAGE_STEP; updateHeaderStats(); render(); });
