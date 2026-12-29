@@ -17,15 +17,11 @@
         <div class="brand-kicker">PRIVATE ARCHIVE · PERSONAL CINEMA SHELF</div>
         <h1 class="brand-title" id="siteTitle">Midsummer Night</h1>
         <p class="brand-meta">
-          共馆藏 <strong id="statTotal">0</strong> 部影片
+          馆藏影片：<strong id="statTotal">0部</strong>
           <span class="dot">·</span>
-          仅看一部分 <strong id="statPartial" class="meta-amber">0</strong> 部
+          馆藏时间：<strong id="statSpan">-</strong>
           <span class="dot">·</span>
-          横跨 <strong id="statSpan">-</strong>
-          <span class="dot">·</span>
-          平均 <strong id="statAvg">-</strong> ★
-          <span class="dot">·</span>
-          更新于 <span id="statUpdated">-</span>
+          更新时间：<strong id="statUpdated">-</strong>
         </p>
       </div>
       <div class="header-actions">
@@ -52,18 +48,14 @@
       </div>
       <div class="filter-group">
         <button type="button" class="toggle-chip reaction-filter-chip" id="filterLove" data-reaction-filter="love"><span>❤️ 喜欢 <em id="loveChipCount">0</em></span></button>
-        <button type="button" class="toggle-chip reaction-filter-chip" id="filterDislike" data-reaction-filter="dislike"><span>👎 不喜欢 <em id="dislikeChipCount">0</em></span></button>
-        <label class="toggle-chip toggle-chip-partial" id="partialChipWrap">
-          <input type="checkbox" id="partialOnly" />
-          <span>未看完 <em id="partialChipCount">0</em></span>
-        </label>
+        <button type="button" class="toggle-chip reaction-filter-chip" id="filterDislike" data-reaction-filter="dislike"><span>💣 踩雷 <em id="dislikeChipCount">0</em></span></button>
         <select id="ratingFilter" class="control-select" aria-label="按评分筛选">
           <option value="0">全部评分</option>
           <option value="5">5★ 力荐</option>
           <option value="4">4★ 及以上</option>
           <option value="3">3★ 及以上</option>
         </select>
-        <label class="toggle-chip"><input type="checkbox" id="commentOnly" /><span>仅看有短评</span></label>
+        <label class="toggle-chip"><input type="checkbox" id="commentOnly" /><span>📝 仅看有短评</span></label>
         <select id="sortSelect" class="control-select" aria-label="排序方式">
           <option value="watched_desc">按观影时间</option>
           <option value="rating_desc">评分最高</option>

@@ -323,22 +323,16 @@
 
   function updateHeaderStats() {
     els.siteTitle.textContent = state.owner || 'Midsummer Night';
-    els.statTotal.textContent = state.movies.length;
-    const partialCount = state.movies.filter(isPartial).length;
-    els.statPartial.textContent = partialCount;
-    els.partialChipCount.textContent = partialCount;
-    els.partialChipWrap.classList.toggle('is-checked', state.partialOnly);
+    if (els.statTotal) els.statTotal.textContent = `${state.movies.length}部`;
     const loveCount = state.movies.filter((m) => m.reaction === 'love').length;
     const dislikeCount = state.movies.filter((m) => m.reaction === 'dislike').length;
     if (els.loveChipCount) els.loveChipCount.textContent = loveCount;
     if (els.dislikeChipCount) els.dislikeChipCount.textContent = dislikeCount;
     if (els.filterLove) els.filterLove.classList.toggle('is-active-love', state.reactionFilter === 'love');
     if (els.filterDislike) els.filterDislike.classList.toggle('is-active-dislike', state.reactionFilter === 'dislike');
-    const rated = state.movies.filter((m) => Number(m.rating) > 0);
-    els.statAvg.textContent = rated.length ? (rated.reduce((sum, m) => sum + Number(m.rating), 0) / rated.length).toFixed(1) : '-';
-    els.statUpdated.textContent = state.updatedAt ? state.updatedAt.slice(0, 10) : '本地档案';
+    if (els.statUpdated) els.statUpdated.textContent = state.updatedAt ? state.updatedAt.slice(0, 10) : '本地档案';
     const years = state.movies.map(getMovieYearKey).filter((y) => y !== 'unknown').sort();
-    els.statSpan.textContent = years.length ? (years[0] === years[years.length - 1] ? `${years[0]} 年` : `${years[0]}–${years[years.length - 1]}`) : '-';
+    if (els.statSpan) els.statSpan.textContent = years.length ? (years[0] === years[years.length - 1] ? `${years[0]}` : `${years[0]}-${years[years.length - 1]}`) : '-';
     renderYearNav();
     renderSubTimeNav();
   }
@@ -348,7 +342,7 @@
   function render() {
     const allFiltered = getFilteredMovies();
     els.resultCount.textContent = `匹配 ${allFiltered.length} 部`;
-    els.partialChipWrap.classList.toggle('is-checked', state.partialOnly);
+    if (els.partialChipWrap) els.partialChipWrap.classList.toggle('is-checked', state.partialOnly);
     if (!allFiltered.length) { els.stage.innerHTML = '<div class="empty-state">没有找到符合条件的影片，试试清空关键词或切换筛选条件。</div>'; els.loadMoreWrap.hidden = true; return; }
     const visible = allFiltered.slice(0, state.visibleLimit);
     const cols = getColumns();
@@ -378,14 +372,13 @@
       const rows = chunk(group.items, cols);
       const totalInGroup = state.sort === 'watched_desc' ? groupTotals.get(group.key) || group.items.length : allFiltered.length;
       const partialInGroup = state.sort === 'watched_desc' ? groupPartials.get(group.key) || 0 : allFiltered.filter(isPartial).length;
-      return `<section class="shelf-year-section"><div class="year-heading"><div class="year-heading-left"><h2>${escapeHtml(group.title)}</h2>${group.range ? `<span class="year-heading-range">${escapeHtml(group.range)}</span>` : ''}</div><div class="year-heading-stats">${partialInGroup ? `<span class="year-heading-partial">${partialInGroup} 部未看完</span>` : ''}<span>${totalInGroup} 部</span></div></div>${rows.map((row) => `<div class="shelf-row-wrap"><div class="shelf-cases">${row.map((m) => {
+      return `<section class="shelf-year-section"><div class="year-heading"><div class="year-heading-left"><h2>${escapeHtml(group.title)}</h2>${group.range ? `<span class="year-heading-range">${escapeHtml(group.range)}</span>` : ''}</div><div class="year-heading-stats"><span>${totalInGroup} 部</span></div></div>${rows.map((row) => `<div class="shelf-row-wrap"><div class="shelf-cases">${row.map((m) => {
         const [, , , accent] = getPalette(m);
         const key = movieKey(m);
         const isLatest = key === latestKey;
         const prog = getProgressDisplay(m);
-        const hasComment = Boolean((m.comment || '').trim());
         const tipTitle = prog ? `${m.title_cn} · ${prog.label}${prog.pct !== null ? ` (${prog.pct}%)` : ''}` : m.title_cn;
-        return `<div class="shelf-case-item"><button type="button" class="quick-edit-btn" data-edit="${escapeHtml(key)}" title="编辑海报、译名、日期与进度">✎ 编辑</button><button type="button" class="shelf-case-btn" data-open="${escapeHtml(key)}" title="${escapeHtml(tipTitle)}">${isLatest ? `<span class="shelf-badge" style="background:${accent}">最新观看</span>` : ''}<div class="case-3d">${renderPosterImg(m)}${hasComment ? '<span class="case-comment-dot">短评</span>' : ''}${renderPosterHairline(m)}</div></button></div>`;
+        return `<div class="shelf-case-item"><button type="button" class="quick-edit-btn" data-edit="${escapeHtml(key)}" title="编辑海报、译名、日期与进度">✎ 编辑</button><button type="button" class="shelf-case-btn" data-open="${escapeHtml(key)}" title="${escapeHtml(tipTitle)}">${isLatest ? `<span class="shelf-badge" style="background:${accent}">最新观看</span>` : ''}<div class="case-3d">${renderPosterImg(m)}${renderPosterHairline(m)}</div></button></div>`;
       }).join('')}</div><div class="wood-plank-top"></div><div class="wood-plank-front"><div class="shelf-plates">${row.map((m) => {
         const key = movieKey(m);
         const stars = formatCompactStars(m.rating);
@@ -394,7 +387,7 @@
         const subtitle = getSubtitleTitle(m);
         const reaction = m.reaction || '';
         const releaseDisp = m.release_date || m.year || '';
-        return `<div class="shelf-plate"><div class="plate-clickable" data-open="${escapeHtml(key)}"><div class="plate-cn" title="${escapeHtml(m.title_cn)}">${escapeHtml(m.title_cn)}</div><div class="plate-orig" title="${escapeHtml(subtitle)}">${escapeHtml(subtitle)}</div><div class="plate-meta"><span class="plate-date" title="首播 / 上映日期">${escapeHtml(releaseDisp)}</span>${stars ? `<span class="plate-stars">${stars}</span>` : ''}</div></div><div class="plate-links"><a class="plate-link plate-link-douban" href="${escapeHtml(doubanUrl)}" target="_blank" rel="noopener noreferrer" title="打开豆瓣电影介绍">豆瓣 ↗</a><a class="plate-link plate-link-lb" href="${escapeHtml(lbUrl)}" target="_blank" rel="noopener noreferrer" title="打开 Letterboxd 介绍">LB ↗</a><span class="plate-reactions"><button type="button" class="react-btn ${reaction === 'love' ? 'is-active-love' : ''}" data-react="love" data-key="${escapeHtml(key)}" title="喜欢 ❤️" aria-pressed="${reaction === 'love'}">❤️</button><button type="button" class="react-btn ${reaction === 'dislike' ? 'is-active-dislike' : ''}" data-react="dislike" data-key="${escapeHtml(key)}" title="不喜欢 👎" aria-pressed="${reaction === 'dislike'}">👎</button></span></div></div>`;
+        return `<div class="shelf-plate"><div class="plate-clickable" data-open="${escapeHtml(key)}"><div class="plate-cn" title="${escapeHtml(m.title_cn)}">${escapeHtml(m.title_cn)}</div><div class="plate-orig" title="${escapeHtml(subtitle)}">${escapeHtml(subtitle)}</div><div class="plate-meta"><span class="plate-date" title="首播 / 上映日期">${escapeHtml(releaseDisp)}</span>${stars ? `<span class="plate-stars">${stars}</span>` : ''}</div></div><div class="plate-links"><a class="plate-link plate-link-douban" href="${escapeHtml(doubanUrl)}" target="_blank" rel="noopener noreferrer" title="打开豆瓣电影介绍">豆瓣 ↗</a><a class="plate-link plate-link-lb" href="${escapeHtml(lbUrl)}" target="_blank" rel="noopener noreferrer" title="打开 Letterboxd 介绍">LB ↗</a><span class="plate-reactions"><button type="button" class="react-btn ${reaction === 'love' ? 'is-active-love' : ''}" data-react="love" data-key="${escapeHtml(key)}" title="喜欢 ❤️" aria-pressed="${reaction === 'love'}">❤️</button><button type="button" class="react-btn ${reaction === 'dislike' ? 'is-active-dislike' : ''}" data-react="dislike" data-key="${escapeHtml(key)}" title="踩雷 💣" aria-pressed="${reaction === 'dislike'}">💣</button></span></div></div>`;
       }).join('')}</div></div></div>`).join('')}</section>`;
     }).join('');
 
@@ -470,7 +463,7 @@
           ${m.tmdb_url ? `<a class="ext-link" href="${escapeHtml(m.tmdb_url)}" target="_blank" rel="noopener noreferrer">TMDB 资料 ↗</a>` : ''}
           <span class="modal-react-group">
             <button type="button" class="modal-react-btn ${(m.reaction || '') === 'love' ? 'is-active-love' : ''}" data-modal-react="love">❤️ 喜欢</button>
-            <button type="button" class="modal-react-btn ${(m.reaction || '') === 'dislike' ? 'is-active-dislike' : ''}" data-modal-react="dislike">👎 不喜欢</button>
+            <button type="button" class="modal-react-btn ${(m.reaction || '') === 'dislike' ? 'is-active-dislike' : ''}" data-modal-react="dislike">💣 踩雷</button>
           </span>
         </div>
         <div class="progress-editor" id="progressEditor">
@@ -963,7 +956,7 @@
   els.searchInput.addEventListener('input', (e) => { state.query = e.target.value; state.visibleLimit = PAGE_STEP; render(); });
   els.ratingFilter.addEventListener('change', (e) => { state.minRating = Number(e.target.value) || 0; state.visibleLimit = PAGE_STEP; render(); });
   els.commentOnly.addEventListener('change', (e) => { state.commentOnly = e.target.checked; state.visibleLimit = PAGE_STEP; render(); });
-  els.partialOnly.addEventListener('change', (e) => { state.partialOnly = e.target.checked; state.visibleLimit = PAGE_STEP; render(); });
+  if (els.partialOnly) els.partialOnly.addEventListener('change', (e) => { state.partialOnly = e.target.checked; state.visibleLimit = PAGE_STEP; render(); });
   if (els.filterLove) els.filterLove.addEventListener('click', () => { state.reactionFilter = state.reactionFilter === 'love' ? '' : 'love'; state.visibleLimit = PAGE_STEP; updateHeaderStats(); render(); });
   if (els.filterDislike) els.filterDislike.addEventListener('click', () => { state.reactionFilter = state.reactionFilter === 'dislike' ? '' : 'dislike'; state.visibleLimit = PAGE_STEP; updateHeaderStats(); render(); });
   els.sortSelect.addEventListener('change', (e) => { state.sort = e.target.value; state.visibleLimit = PAGE_STEP; render(); });
