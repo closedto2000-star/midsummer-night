@@ -209,12 +209,59 @@
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }
 
+  function normalizePosterUrl(raw = '') {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    const pageMatch = s.match(/douban\.com\/(?:movie\/)?photos\/photo\/(\d+)/i);
+    if (pageMatch) return `https://img1.doubanio.com/view/photo/l/public/p${pageMatch[1]}.jpg`;
+    const cdnMatch = s.match(/https?:\/\/(img\d+)\.doubanio\.com\/view\/photo\/[^/]+\/public\/p(\d+)\.(jpg|jpeg|png|webp)/i);
+    if (cdnMatch) return `https://${cdnMatch[1]}.doubanio.com/view/photo/l/public/p${cdnMatch[2]}.jpg`;
+    return s;
+  }
+
+  function buildDoubanRetryUrls(url = '') {
+    const m = String(url || '').match(/doubanio\.com\/view\/photo\/[^/]+\/public\/p(\d+)/i);
+    if (!m) return [];
+    const id = m[1];
+    return [
+      `https://img1.doubanio.com/view/photo/l/public/p${id}.jpg`,
+      `https://img2.doubanio.com/view/photo/l/public/p${id}.jpg`,
+      `https://img3.doubanio.com/view/photo/l/public/p${id}.jpg`,
+      `https://img9.doubanio.com/view/photo/l/public/p${id}.jpg`,
+      `https://img1.doubanio.com/view/photo/l/public/p${id}.webp`,
+      `https://img2.doubanio.com/view/photo/l/public/p${id}.webp`,
+      `https://img9.doubanio.com/view/photo/l/public/p${id}.webp`,
+    ];
+  }
+
+  window.__posterFallback = function (img) {
+    if (!img) return;
+    const cur = img.getAttribute('src') || '';
+    const tried = (img.dataset.tried || cur).split('|').filter(Boolean);
+    for (const nextUrl of buildDoubanRetryUrls(cur)) {
+      if (!tried.includes(nextUrl)) {
+        tried.push(nextUrl);
+        img.dataset.tried = tried.join('|');
+        img.src = nextUrl;
+        return;
+      }
+    }
+    if (!img.dataset.step) {
+      img.dataset.step = '1';
+      if (img.dataset.fallback1 && !tried.includes(img.dataset.fallback1)) { img.src = img.dataset.fallback1; return; }
+    }
+    if (img.dataset.step !== '2') {
+      img.dataset.step = '2';
+      if (img.dataset.fallback2) img.src = img.dataset.fallback2;
+    }
+  };
+
   function renderPosterImg(m) {
     const fallback = makeFallbackSvgDataUrl(m);
-    const primary = m.poster_tmdb || m.poster_douban || fallback;
-    const secondary = m.poster_tmdb && m.poster_douban ? m.poster_douban : fallback;
+    const primary = normalizePosterUrl(m.poster_tmdb) || normalizePosterUrl(m.poster_douban) || fallback;
+    const secondary = m.poster_tmdb && m.poster_douban ? normalizePosterUrl(m.poster_douban) : fallback;
     const alt = escapeHtml(`${m.title_cn} ${getSubtitleTitle(m)}`.trim());
-    return `<img class="poster-img" src="${escapeHtml(primary)}" data-fallback-1="${escapeHtml(secondary)}" data-fallback-2="${escapeHtml(fallback)}" alt="${alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="if(!this.dataset.step){this.dataset.step='1';this.src=this.dataset.fallback1;}else if(this.dataset.step==='1'){this.dataset.step='2';this.src=this.dataset.fallback2;}" />`;
+    return `<img class="poster-img" src="${escapeHtml(primary)}" data-fallback-1="${escapeHtml(secondary)}" data-fallback-2="${escapeHtml(fallback)}" alt="${alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="window.__posterFallback(this)" />`;
   }
 
   function renderPosterHairline(m) {
@@ -474,9 +521,12 @@
           <div class="editor-pane" id="paneMeta">
             <div class="more-edit-body" style="margin-top:0">
               <div class="poster-upload-row">
-                <label class="poster-upload-btn"><input type="file" id="posterFileUpload" accept="image/*" hidden /><span>📁 本地上传自定义海报</span></label>
-                <input type="url" id="editPosterUrl" class="control-input" style="flex:1;min-width:170px" value="${escapeHtml(draftPosterValue.startsWith('data:') ? '' : draftPosterValue)}" placeholder="${draftPosterValue.startsWith('data:') ? '已使用本地上传海报（可重传或粘贴新链接）' : '或粘贴海报图片 URL（https://...）'}" />
+                <label class="poster-upload-btn"><input type="file" id="posterFileUpload" accept="image/*" hidden /><span>📁 上传本地图</span></label>
+                <button type="button" id="btnPickTmdbPoster" class="poster-upload-btn" style="border-style:solid"><span>🖼️ 选 TMDB 其他海报</span></button>
               </div>
+              <input type="url" id="editPosterUrl" class="control-input" value="${escapeHtml(draftPosterValue.startsWith('data:') ? '' : draftPosterValue)}" placeholder="${draftPosterValue.startsWith('data:') ? '已使用自定义粘贴/上传海报（可直接 Ctrl+V 重贴或输入链接）' : '粘贴豆瓣剧照页链接 / 图片 URL，或直接按 Ctrl+V 粘贴剪贴板图片'}" />
+              <div class="poster-helper-tip">💡 无需下载图片：在豆瓣/TMDB 右键「复制图片」，回到这里按 <strong>Ctrl+V</strong> 直接换海报；也支持直接粘贴豆瓣剧照页链接（如 <code>douban.com/photos/photo/...</code>）自动转高清图。</div>
+              <div id="tmdbPickerGallery" class="tmdb-picker-gallery" hidden></div>
               <div class="field-row"><span class="field-label">英文/原名</span><input type="text" id="editSubtitle" class="control-input" style="flex:1" value="${escapeHtml(getSubtitleTitle(m))}" placeholder="中文影片填英文译名（如 The Prisoner of Beauty），外语片填原名" /></div>
               <div class="field-row"><span class="field-label">中文片名</span><input type="text" id="editTitleCn" class="control-input" style="flex:1" value="${escapeHtml(m.title_cn || '')}" placeholder="中文片名" /></div>
               <div class="field-row"><span class="field-label">首播日期</span><input type="text" id="editReleaseDate" class="control-input" style="flex:1" value="${escapeHtml(releaseDisp)}" placeholder="例如 2025-05-13" /></div>
@@ -532,22 +582,91 @@
 
     function updateModalPosterPreview(src) {
       const img = modalCase3d.querySelector('img');
-      if (img && src) { img.dataset.step = ''; img.src = src; }
+      if (img && src) { img.dataset.step = ''; img.dataset.tried = src; img.src = src; }
     }
 
-    posterFileUpload.addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
+    async function applyImageFile(file, label) {
       try {
         const dataUrl = await compressPosterImageFile(file);
         draftPosterValue = dataUrl;
         editPosterUrl.value = '';
-        editPosterUrl.placeholder = `已选本地海报：${file.name}（点下方保存修改生效）`;
+        editPosterUrl.placeholder = `已载入${label}（点下方保存修改生效）`;
         updateModalPosterPreview(dataUrl);
-        showToast('海报已载入预览，点「保存修改」生效');
+        showToast(`已载入${label}，点「保存修改」生效`);
       } catch (err) { showToast(err.message || '图片加载失败'); }
+    }
+
+    posterFileUpload.addEventListener('change', (e) => { const file = e.target.files?.[0]; if (file) applyImageFile(file, `本地海报：${file.name}`); });
+
+    window.__activeModalPaste = (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) { e.preventDefault(); applyImageFile(file, '剪贴板海报'); return; }
+        }
+      }
+    };
+
+    editPosterUrl.addEventListener('input', () => {
+      const raw = editPosterUrl.value.trim();
+      if (raw) {
+        const normalized = normalizePosterUrl(raw);
+        draftPosterValue = normalized;
+        if (normalized !== raw) { editPosterUrl.value = normalized; showToast('已自动将豆瓣剧照页链接转为高清图片地址'); }
+        updateModalPosterPreview(normalized);
+      }
     });
-    editPosterUrl.addEventListener('input', () => { const val = editPosterUrl.value.trim(); if (val) { draftPosterValue = val; updateModalPosterPreview(val); } });
+
+    const btnPickTmdbPoster = document.getElementById('btnPickTmdbPoster');
+    const tmdbPickerGallery = document.getElementById('tmdbPickerGallery');
+    btnPickTmdbPoster.addEventListener('click', async () => {
+      let apiKey = '';
+      try { apiKey = localStorage.getItem(STORAGE_TMDB_KEY) || ''; } catch {}
+      if (!apiKey) {
+        const entered = window.prompt('请输入你的 32 位 TMDB API 密钥（仅保存在本机浏览器，后续无需再填）：');
+        if (!entered || !entered.trim()) return;
+        apiKey = entered.trim();
+        try { localStorage.setItem(STORAGE_TMDB_KEY, apiKey); } catch {}
+      }
+      btnPickTmdbPoster.disabled = true;
+      tmdbPickerGallery.hidden = false;
+      tmdbPickerGallery.innerHTML = '<span class="poster-helper-tip">正在加载 TMDB 官方备选海报墙...</span>';
+      try {
+        let mediaType = ''; let tmdbId = '';
+        const tm = String(m.tmdb_url || '').match(/themoviedb\.org\/(movie|tv)\/(\d+)/);
+        if (tm) { mediaType = tm[1]; tmdbId = tm[2]; }
+        else {
+          const found = await findTmdbMatch(m, apiKey);
+          const fm = String(found?.tmdb_url || '').match(/themoviedb\.org\/(movie|tv)\/(\d+)/);
+          if (fm) { mediaType = fm[1]; tmdbId = fm[2]; }
+        }
+        if (!mediaType || !tmdbId) {
+          tmdbPickerGallery.innerHTML = '<span class="poster-helper-tip">未在 TMDB 找到对应条目，可直接右键复制任意海报后按 Ctrl+V 粘贴！</span>';
+          btnPickTmdbPoster.disabled = false; return;
+        }
+        const imgData = await tmdbFetchJson(`/${mediaType}/${tmdbId}/images`, apiKey);
+        const posters = (imgData.posters || []).sort((a, b) => (b.vote_average || 0) * Math.log1p(b.vote_count || 1) - (a.vote_average || 0) * Math.log1p(a.vote_count || 1)).slice(0, 24);
+        if (!posters.length) { tmdbPickerGallery.innerHTML = '<span class="poster-helper-tip">TMDB 暂无更多备选海报。</span>'; btnPickTmdbPoster.disabled = false; return; }
+        tmdbPickerGallery.innerHTML = posters.map((p) => {
+          const fullUrl = `https://image.tmdb.org/t/p/w500${p.file_path}`;
+          const thumbUrl = `https://image.tmdb.org/t/p/w185${p.file_path}`;
+          return `<button type="button" class="tmdb-pick-thumb ${fullUrl === draftPosterValue ? 'is-selected' : ''}" data-pick-poster="${escapeHtml(fullUrl)}" title="语言：${escapeHtml(p.iso_639_1 || '无字版')}（点击选用）"><img src="${escapeHtml(thumbUrl)}" loading="lazy" alt="" /></button>`;
+        }).join('');
+        tmdbPickerGallery.querySelectorAll('[data-pick-poster]').forEach((thumbBtn) => {
+          thumbBtn.addEventListener('click', () => {
+            const u = thumbBtn.dataset.pickPoster;
+            draftPosterValue = u; editPosterUrl.value = u; updateModalPosterPreview(u);
+            tmdbPickerGallery.querySelectorAll('.tmdb-pick-thumb').forEach((b) => b.classList.toggle('is-selected', b === thumbBtn));
+            showToast('已选定海报，点「保存修改」生效');
+          });
+        });
+      } catch (err) {
+        tmdbPickerGallery.innerHTML = `<span class="poster-helper-tip">拉取失败（${escapeHtml(err.message || err)}）。也可直接右键「复制图片」后按 Ctrl+V 粘贴任意海报！</span>`;
+      }
+      btnPickTmdbPoster.disabled = false;
+    });
     editSubtitle.addEventListener('input', () => { if (modalSubtitlePreview) modalSubtitlePreview.textContent = editSubtitle.value.trim(); });
 
     const partialFields = document.getElementById('partialFields');
@@ -627,7 +746,7 @@
       const subVal = document.getElementById('editSubtitle').value.trim();
       const titleCnVal = document.getElementById('editTitleCn').value.trim();
       const relDateVal = document.getElementById('editReleaseDate').value.trim();
-      const urlFieldVal = editPosterUrl.value.trim();
+      const urlFieldVal = normalizePosterUrl(editPosterUrl.value.trim());
       const finalPoster = urlFieldVal || draftPosterValue;
       const nextEdit = {
         ...(state.edits[key] || {}),
@@ -977,6 +1096,7 @@
   els.dropzone.addEventListener('dragover', (e) => { e.preventDefault(); els.dropzone.classList.add('is-dragover'); });
   els.dropzone.addEventListener('dragleave', () => els.dropzone.classList.remove('is-dragover'));
   els.dropzone.addEventListener('drop', (e) => { e.preventDefault(); els.dropzone.classList.remove('is-dragover'); handleLocalFile(e.dataTransfer.files[0]); });
+  document.addEventListener('paste', (e) => { if (!els.detailModal.hidden && typeof window.__activeModalPaste === 'function') window.__activeModalPaste(e); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { els.detailModal.hidden = true; els.importModal.hidden = true; } });
   let resizeTimer; window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 180); });
 
