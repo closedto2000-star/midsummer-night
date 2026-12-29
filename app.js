@@ -401,9 +401,11 @@
     const visible = allFiltered.slice(0, state.visibleLimit);
     const cols = getColumns();
     const latestKey = state.movies[0] ? movieKey(state.movies[0]) : '';
+    const searchQuery = state.query.trim();
+    const shouldGroupByTime = state.sort === 'watched_desc' && !searchQuery;
     const groupTotals = new Map();
     const groupPartials = new Map();
-    if (state.sort === 'watched_desc') {
+    if (shouldGroupByTime) {
       for (const m of allFiltered) {
         const desc = getGroupDescriptor(m);
         groupTotals.set(desc.key, (groupTotals.get(desc.key) || 0) + 1);
@@ -411,20 +413,20 @@
       }
     }
     const groups = new Map();
-    if (state.sort === 'watched_desc') {
+    if (shouldGroupByTime) {
       for (const m of visible) {
         const desc = getGroupDescriptor(m);
         if (!groups.has(desc.key)) groups.set(desc.key, { ...desc, items: [] });
         groups.get(desc.key).items.push(m);
       }
     } else {
-      const label = state.sort === 'rating_desc' ? '按评分排序' : '按上映年份排序';
+      const label = searchQuery ? `搜索结果 · “${searchQuery}”` : state.sort === 'rating_desc' ? '按评分排序' : '按上映年份排序';
       groups.set(label, { key: label, title: label, range: '', items: visible });
     }
     els.stage.style.setProperty('--cols', String(cols));
     els.stage.innerHTML = Array.from(groups.values()).map((group) => {
       const rows = chunk(group.items, cols);
-      const totalInGroup = state.sort === 'watched_desc' ? groupTotals.get(group.key) || group.items.length : allFiltered.length;
+      const totalInGroup = shouldGroupByTime ? groupTotals.get(group.key) || group.items.length : allFiltered.length;
       const partialInGroup = state.sort === 'watched_desc' ? groupPartials.get(group.key) || 0 : allFiltered.filter(isPartial).length;
       return `<section class="shelf-year-section"><div class="year-heading"><div class="year-heading-left"><h2>${escapeHtml(group.title)}</h2>${group.range ? `<span class="year-heading-range">${escapeHtml(group.range)}</span>` : ''}</div><div class="year-heading-stats"><span>${totalInGroup} 部</span></div></div>${rows.map((row) => `<div class="shelf-row-wrap"><div class="shelf-cases">${row.map((m) => {
         const [, , , accent] = getPalette(m);
