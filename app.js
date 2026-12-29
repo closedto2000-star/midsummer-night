@@ -15,7 +15,7 @@
   const STORAGE_EDITS_KEY = 'douban_movie_shelf_edits_v1';
   const STORAGE_THEME_KEY = 'douban_movie_shelf_theme_v1';
   const STORAGE_TMDB_KEY = 'douban_movie_shelf_tmdb_key_v1';
-  const PAGE_STEP = 36;
+  const PAGE_STEP = 24;
 
   const state = {
     rawMovies: [],
@@ -256,12 +256,19 @@
     }
   };
 
-  function renderPosterImg(m) {
+  function toShelfThumbUrl(url = '', highRes = false) {
+    if (!url || highRes) return url;
+    return String(url).replace('image.tmdb.org/t/p/w500/', 'image.tmdb.org/t/p/w342/');
+  }
+
+  function renderPosterImg(m, opts = {}) {
+    const highRes = Boolean(opts.highRes);
+    const eager = Boolean(opts.eager);
     const fallback = makeFallbackSvgDataUrl(m);
-    const primary = normalizePosterUrl(m.poster_tmdb) || normalizePosterUrl(m.poster_douban) || fallback;
-    const secondary = m.poster_tmdb && m.poster_douban ? normalizePosterUrl(m.poster_douban) : fallback;
+    const primary = toShelfThumbUrl(normalizePosterUrl(m.poster_tmdb) || normalizePosterUrl(m.poster_douban) || fallback, highRes);
+    const secondary = m.poster_tmdb && m.poster_douban ? toShelfThumbUrl(normalizePosterUrl(m.poster_douban), highRes) : fallback;
     const alt = escapeHtml(`${m.title_cn} ${getSubtitleTitle(m)}`.trim());
-    return `<img class="poster-img" src="${escapeHtml(primary)}" data-fallback-1="${escapeHtml(secondary)}" data-fallback-2="${escapeHtml(fallback)}" alt="${alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="window.__posterFallback(this)" />`;
+    return `<img class="poster-img" src="${escapeHtml(primary)}" data-fallback-1="${escapeHtml(secondary)}" data-fallback-2="${escapeHtml(fallback)}" alt="${alt}" width="200" height="300" loading="${eager ? 'eager' : 'lazy'}" ${eager ? 'fetchpriority="high"' : ''} decoding="async" referrerpolicy="no-referrer" onerror="window.__posterFallback(this)" />`;
   }
 
   function renderPosterHairline(m) {
@@ -494,7 +501,7 @@
 
     els.modalBody.innerHTML = `
       <div class="modal-poster">
-        <div class="case-3d ${draftStatus === 'partial' ? 'is-partial' : ''}" id="modalCase3d">${renderPosterImg(m)}</div>
+        <div class="case-3d ${draftStatus === 'partial' ? 'is-partial' : ''}" id="modalCase3d">${renderPosterImg(m, { highRes: true, eager: true })}</div>
         <div id="modalPosterProgress">${renderProgressStrip(m, key)}</div>
       </div>
       <div class="detail-info">
@@ -1112,19 +1119,51 @@
     render();
   }
 
-  if (window.location.protocol === 'file:' && window.INITIAL_MOVIES_DATA) {
-    bootWithData(window.INITIAL_MOVIES_DATA);
+  function showOfflineFallback() {
+    els.stage.innerHTML = `<div class="empty-state"><p style="margin:0 0 12px;font-size:15px;color:var(--fg);font-weight:600">无法加载影片数据</p><button type="button" id="btnQuickLoadJson" class="primary-btn">选择 data/movies.json 载入</button></div>`;
+    const quickBtn = document.getElementById('btnQuickLoadJson');
+    if (quickBtn) quickBtn.addEventListener('click', () => els.fileInput.click());
+  }
+
+  if (window.location.protocol === 'file:') {
+    if (window.INITIAL_MOVIES_DATA) {
+      bootWithData(window.INITIAL_MOVIES_DATA);
+    } else {
+      const s = document.createElement('script');
+      s.src = './data/movies-data.js';
+      s.onload = () => (window.INITIAL_MOVIES_DATA ? bootWithData(window.INITIAL_MOVIES_DATA) : showOfflineFallback());
+      s.onerror = showOfflineFallback;
+      document.body.appendChild(s);
+    }
   } else {
-    fetch('./data/movies.json')
-      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-      .then(bootWithData)
-      .catch((err) => {
-        if (window.INITIAL_MOVIES_DATA) bootWithData(window.INITIAL_MOVIES_DATA);
-        else {
-          els.stage.innerHTML = `<div class="empty-state"><p style="margin:0 0 12px;font-size:15px;color:var(--fg);font-weight:600">无法加载影片数据</p><button type="button" id="btnQuickLoadJson" class="primary-btn">选择 data/movies.json 载入</button></div>`;
-          const quickBtn = document.getElementById('btnQuickLoadJson');
-          if (quickBtn) quickBtn.addEventListener('click', () => els.fileInput.click());
-        }
-      });
+    const DATA_URL = './data/movies.json';
+    const CACHE_NAME = 'midsummer-shelf-data-v1';
+    let bootedUpdatedAt = '';
+    let bootedCount = -1;
+
+    const bootIfChanged = (data) => {
+      const list = Array.isArray(data) ? data : data.movies || [];
+      const stamp = data.updated_at || '';
+      if (stamp === bootedUpdatedAt && list.length === bootedCount) return;
+      bootedUpdatedAt = stamp;
+      bootedCount = list.length;
+      bootWithData(data);
+    };
+
+    const loadFromCache = ('caches' in window)
+      ? caches.open(CACHE_NAME).then((cache) => cache.match(DATA_URL)).then((res) => (res ? res.json() : null)).catch(() => null)
+      : Promise.resolve(null);
+
+    loadFromCache.then((cached) => { if (cached) bootIfChanged(cached); });
+
+    fetch(DATA_URL, { cache: 'no-cache' })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const clone = res.clone();
+        const data = await res.json();
+        bootIfChanged(data);
+        if ('caches' in window) caches.open(CACHE_NAME).then((cache) => cache.put(DATA_URL, clone)).catch(() => {});
+      })
+      .catch(() => { if (bootedCount < 0) showOfflineFallback(); });
   }
 })();
