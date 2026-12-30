@@ -84,6 +84,8 @@ export function mergeMovies(existingList, incomingList) {
       title_orig: prev.title_orig && !prev.title_orig.endsWith('...') ? prev.title_orig : inc.title_orig || prev.title_orig,
       year: prev.year || inc.year,
       release_date: prev.release_date || inc.release_date || '',
+      imdb_id: prev.imdb_id || inc.imdb_id || '',
+      media_type: prev.media_type || inc.media_type || '',
       director: prev.director || inc.director,
       runtime: prev.runtime || inc.runtime,
       genres: prev.genres?.length ? prev.genres : inc.genres || [],
@@ -199,12 +201,18 @@ function scoreCandidate(cand, type, movie, ctx) {
     score += type === 'movie' ? 24 : -6;
   }
 
+  const candUrl = `https://www.themoviedb.org/${type}/${cand.id}`;
+  const ownerDoubanId = ctx.usedTmdbUrls?.get(candUrl);
+  if (ownerDoubanId && ownerDoubanId !== String(movie.douban_id || '') && (type === 'movie' || !ctx.season)) {
+    score -= 85;
+  }
+
   if (cand.poster_path) score += 8;
   score += Math.min(12, Math.log1p(Number(cand.popularity) || 0) * 2);
   return score;
 }
 
-export async function enrichWithTmdb(movie, apiKey) {
+export async function enrichWithTmdb(movie, apiKey, opts = {}) {
   if (!apiKey) return false;
   if (String(movie.poster_tmdb || '').startsWith('./posters/')) {
     movie.tmdb_checked = true;
@@ -215,80 +223,124 @@ export async function enrichWithTmdb(movie, apiKey) {
   const rawOrig = origTruncated ? '' : movie.title_orig || '';
   const { season, cleanCn, cleanOrig } = extractSeasonInfo(movie.title_cn || '', rawOrig);
   const queries = [cleanOrig, cleanCn].filter((q, idx, arr) => q && arr.indexOf(q) === idx);
-  if (!queries.length) {
-    movie.tmdb_checked = true;
-    return false;
-  }
 
   const genres = Array.isArray(movie.genres) ? movie.genres : [];
   const rtMatch = String(movie.runtime || '').match(/(\d+)/);
   const rt = rtMatch ? Number(rtMatch[1]) : 0;
   const isShortOrStandup = genres.includes('短片') || genres.includes('脱口秀');
-  const isLikelyTv = Boolean(season) || (rt >= 15 && rt <= 68 && !isShortOrStandup);
-  const isLikelyMovie = !season && rt >= 80;
+  const isLikelyTv = movie.media_type === 'tv' || Boolean(season) || (rt >= 15 && rt <= 68 && !isShortOrStandup);
+  const isLikelyMovie = movie.media_type === 'movie' || (!isLikelyTv && !season && rt >= 80);
   const targetYear = movie.year && /^\d{4}$/.test(movie.year) ? Number(movie.year) : 0;
   const order = isLikelyTv ? ['tv', 'movie'] : ['movie', 'tv'];
 
   const ctx = {
     targetYear,
+    season,
     normOrig: normTitle(cleanOrig),
     normCn: normTitle(cleanCn),
     isLikelyTv,
     isLikelyMovie,
+    usedTmdbUrls: opts.usedTmdbUrls || null,
   };
 
   try {
-    const candidates = new Map();
+    let mediaType = '';
+    let hitId = 0;
+    let hit = null;
 
-    for (const type of order) {
-      for (const q of queries) {
-        if (targetYear && !season) {
-          const yearParam = type === 'movie' ? `&year=${targetYear}` : `&first_air_date_year=${targetYear}`;
-          const resY = await tmdbFetch(`/search/${type}?query=${encodeURIComponent(q)}&language=zh-CN${yearParam}`, apiKey);
-          for (const r of (resY.results || []).slice(0, 6)) {
+    // Path 0: Honor explicit/locked tmdb_url directly
+    const explicitMatch = String(movie.tmdb_url || '').match(/themoviedb\.org\/(movie|tv)\/(\d+)/i);
+    if (explicitMatch) {
+      mediaType = explicitMatch[1].toLowerCase();
+      hitId = Number(explicitMatch[2]);
+    }
+
+    // Path 1: Deterministic lookup via IMDb ID extracted from Douban subject page
+    if (!hitId && movie.imdb_id && /^tt\d{6,10}$/i.test(String(movie.imdb_id).trim())) {
+      try {
+        const found = await tmdbFetch(`/find/${encodeURIComponent(String(movie.imdb_id).trim())}?external_source=imdb_id&language=zh-CN`, apiKey);
+        const tvHit = (found.tv_results || [])[0];
+        const mvHit = (found.movie_results || [])[0];
+        if (isLikelyTv && tvHit) {
+          mediaType = 'tv';
+          hitId = tvHit.id;
+          hit = tvHit;
+        } else if (mvHit) {
+          mediaType = 'movie';
+          hitId = mvHit.id;
+          hit = mvHit;
+        } else if (tvHit) {
+          mediaType = 'tv';
+          hitId = tvHit.id;
+          hit = tvHit;
+        }
+      } catch {}
+    }
+
+    // Path 2: Multi-signal title + date + media-type search
+    if (!hitId) {
+      if (!queries.length) {
+        movie.tmdb_checked = true;
+        return false;
+      }
+      const candidates = new Map();
+
+      for (const type of order) {
+        for (const q of queries) {
+          if (targetYear && !season) {
+            const yearParam = type === 'movie' ? `&year=${targetYear}` : `&first_air_date_year=${targetYear}`;
+            const resY = await tmdbFetch(`/search/${type}?query=${encodeURIComponent(q)}&language=zh-CN${yearParam}`, apiKey);
+            for (const r of (resY.results || []).slice(0, 6)) {
+              const k = `${type}:${r.id}`;
+              if (!candidates.has(k)) candidates.set(k, { type, cand: r });
+            }
+          }
+          const resAll = await tmdbFetch(`/search/${type}?query=${encodeURIComponent(q)}&language=zh-CN`, apiKey);
+          for (const r of (resAll.results || []).slice(0, 6)) {
             const k = `${type}:${r.id}`;
             if (!candidates.has(k)) candidates.set(k, { type, cand: r });
           }
         }
-        const resAll = await tmdbFetch(`/search/${type}?query=${encodeURIComponent(q)}&language=zh-CN`, apiKey);
-        for (const r of (resAll.results || []).slice(0, 6)) {
-          const k = `${type}:${r.id}`;
-          if (!candidates.has(k)) candidates.set(k, { type, cand: r });
+      }
+
+      if (!candidates.size) {
+        movie.tmdb_checked = true;
+        return false;
+      }
+
+      let bestEntry = null;
+      let bestScore = -Infinity;
+      for (const entry of candidates.values()) {
+        const s = scoreCandidate(entry.cand, entry.type, movie, ctx);
+        if (s > bestScore) {
+          bestScore = s;
+          bestEntry = entry;
         }
       }
+
+      if (!bestEntry || bestScore < 30) {
+        movie.tmdb_checked = true;
+        return false;
+      }
+
+      hit = bestEntry.cand;
+      mediaType = bestEntry.type;
+      hitId = hit.id;
     }
 
     movie.tmdb_checked = true;
-    if (!candidates.size) return false;
-
-    let bestEntry = null;
-    let bestScore = -Infinity;
-    for (const entry of candidates.values()) {
-      const s = scoreCandidate(entry.cand, entry.type, movie, ctx);
-      if (s > bestScore) {
-        bestScore = s;
-        bestEntry = entry;
-      }
-    }
-
-    if (!bestEntry || bestScore < 30) {
-      return false;
-    }
-
-    const { cand: hit, type: mediaType } = bestEntry;
-    const origLang = hit.original_language || '';
-    const langParam = Array.from(new Set([origLang, 'en', 'null'].filter(Boolean))).join(',');
+    const origLang = hit?.original_language || '';
     const detail = await tmdbFetch(
-      `/${mediaType}/${hit.id}?language=zh-CN&append_to_response=credits,images&include_image_language=${langParam}`,
+      `/${mediaType}/${hitId}?language=zh-CN&append_to_response=credits,images&include_image_language=${Array.from(new Set([origLang, 'en', 'zh', 'ja', 'ko', 'null'].filter(Boolean))).join(',')}`,
       apiKey
     );
 
     const finalOrigLang = detail.original_language || origLang;
-    let posterPath = pickOriginalPoster(detail.images?.posters, finalOrigLang, detail.poster_path || hit.poster_path || '');
+    let posterPath = pickOriginalPoster(detail.images?.posters, finalOrigLang, detail.poster_path || hit?.poster_path || '');
     if (mediaType === 'tv' && season) {
       try {
         const sDetail = await tmdbFetch(
-          `/tv/${hit.id}/season/${season}?language=zh-CN&append_to_response=images&include_image_language=${langParam}`,
+          `/tv/${hitId}/season/${season}?language=zh-CN&append_to_response=images&include_image_language=${Array.from(new Set([finalOrigLang, 'en', 'null'].filter(Boolean))).join(',')}`,
           apiKey
         );
         const sp = pickOriginalPoster(sDetail?.images?.posters, finalOrigLang, sDetail?.poster_path || '');
@@ -296,7 +348,7 @@ export async function enrichWithTmdb(movie, apiKey) {
       } catch {}
     }
 
-    const origTitle = detail.original_title || detail.original_name || hit.original_title || hit.original_name || '';
+    const origTitle = detail.original_title || detail.original_name || hit?.original_title || hit?.original_name || '';
     const cnTitle = detail.title || detail.name || '';
     const relDate = detail.release_date || detail.first_air_date || '';
     const runtimeNum = detail.runtime || (Array.isArray(detail.episode_run_time) ? detail.episode_run_time[0] : 0);
@@ -323,7 +375,7 @@ export async function enrichWithTmdb(movie, apiKey) {
 
     if ((isChineseWork || !movie.title_orig) && !movie.title_en) {
       try {
-        const enDetail = await tmdbFetch(`/${mediaType}/${hit.id}?language=en-US`, apiKey);
+        const enDetail = await tmdbFetch(`/${mediaType}/${hitId}?language=en-US`, apiKey);
         const enTitle = enDetail.title || enDetail.name || '';
         if (enTitle && /[A-Za-z]/.test(enTitle)) {
           movie.title_en = season && !/season/i.test(enTitle) ? `${enTitle} Season ${season}` : enTitle;
@@ -339,7 +391,10 @@ export async function enrichWithTmdb(movie, apiKey) {
       movie.genres = detail.genres.map((g) => g.name).slice(0, 4);
     }
     if (posterPath) movie.poster_tmdb = `https://image.tmdb.org/t/p/w500${posterPath}`;
-    movie.tmdb_url = `https://www.themoviedb.org/${mediaType}/${hit.id}`;
+    movie.tmdb_url = `https://www.themoviedb.org/${mediaType}/${hitId}`;
+    if (opts.usedTmdbUrls && movie.douban_id) {
+      opts.usedTmdbUrls.set(movie.tmdb_url, String(movie.douban_id));
+    }
     return true;
   } catch (err) {
     console.warn(`  [TMDB 跳过] ${movie.title_cn}: ${err.message}`);
