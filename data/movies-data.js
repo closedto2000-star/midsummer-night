@@ -1,28 +1,30 @@
 window.INITIAL_MOVIES_DATA = {
-  "updated_at": "2026-12-30T02:22:50.436Z",
+  "updated_at": "2026-12-30T15:28:33.248Z",
   "owner": "Midsummer Night",
   "movies": [
     {
       "douban_id": "36343738",
       "title_cn": "哈利·波特与魔法石",
       "title_orig": "Harry Potter and the Philosopher's Stone",
-      "year": "2001",
-      "director": "克里斯·哥伦布",
-      "runtime": "152m",
+      "year": "2026",
+      "director": "马克·梅罗德 / 露西·福布斯",
+      "runtime": "",
       "genres": [
-        "冒险",
-        "奇幻"
+        "奇幻",
+        "冒险"
       ],
       "watched_date": "2026-12-29",
       "rating": 5,
       "comment": "",
       "douban_url": "https://movie.douban.com/subject/36343738/",
-      "tmdb_url": "https://www.themoviedb.org/movie/671",
-      "poster_tmdb": "https://image.tmdb.org/t/p/w500/8CowcviEyo0fnXWLGXMWf67IXgI.jpg",
+      "tmdb_url": "https://www.themoviedb.org/tv/224377",
+      "poster_tmdb": "https://image.tmdb.org/t/p/w500/zqhAvZvEQ51ocWegraztkwAEucN.jpg",
       "poster_douban": "https://img3.doubanio.com/view/photo/l_ratio_poster/public/p2938305183.jpg",
       "tmdb_checked": true,
-      "release_date": "2001-11-16",
-      "no": "1741"
+      "release_date": "2026-12-25",
+      "no": "1741",
+      "media_type": "tv",
+      "imdb_id": ""
     },
     {
       "no": "1740",
@@ -44,7 +46,9 @@ window.INITIAL_MOVIES_DATA = {
       "poster_tmdb": "https://image.tmdb.org/t/p/w500/d5YPKAHJYmfGBaDMGV6xE8wfsoa.jpg",
       "poster_douban": "https://img9.doubanio.com/view/photo/l_ratio_poster/public/p1883430456.jpg",
       "tmdb_checked": true,
-      "release_date": "2012-09-07"
+      "release_date": "2012-09-07",
+      "imdb_id": "",
+      "media_type": ""
     },
     {
       "no": "1739",
@@ -67,7 +71,9 @@ window.INITIAL_MOVIES_DATA = {
       "poster_tmdb": "https://image.tmdb.org/t/p/w500/6FcBZOKvyrLCKGCyBG0ySCR4okt.jpg",
       "poster_douban": "https://img9.doubanio.com/view/photo/l_ratio_poster/public/p2937802985.jpg",
       "tmdb_checked": true,
-      "release_date": "2026-01-24"
+      "release_date": "2026-01-24",
+      "imdb_id": "",
+      "media_type": ""
     },
     {
       "no": "1738",
@@ -89,7 +95,9 @@ window.INITIAL_MOVIES_DATA = {
       "poster_tmdb": "https://image.tmdb.org/t/p/w500/aW8VUhfaLzolbfM6fKRe2rd9kiG.jpg",
       "poster_douban": "https://img3.doubanio.com/view/photo/l_ratio_poster/public/p2937427662.jpg",
       "tmdb_checked": true,
-      "release_date": "2026-11-11"
+      "release_date": "2026-11-11",
+      "imdb_id": "",
+      "media_type": ""
     },
     {
       "no": "1737",
@@ -112,7 +120,9 @@ window.INITIAL_MOVIES_DATA = {
       "poster_douban": "https://img9.doubanio.com/view/photo/l_ratio_poster/public/p2921477016.jpg",
       "release_date": "2025-05-13",
       "title_en": "The Prisoner of Beauty",
-      "tmdb_checked": true
+      "tmdb_checked": true,
+      "imdb_id": "",
+      "media_type": ""
     },
     {
       "no": "1736",
@@ -2600,8 +2610,8 @@ window.INITIAL_MOVIES_DATA = {
       "rating": 0,
       "comment": "看睡着了",
       "douban_url": "https://movie.douban.com/subject/26755583/",
-      "tmdb_url": "https://www.themoviedb.org/movie/1541",
-      "poster_tmdb": "https://image.tmdb.org/t/p/w500/vbRAGLzbC75QfiKD1lKjmnQGuph.jpg",
+      "tmdb_url": "https://www.themoviedb.org/movie/401898",
+      "poster_tmdb": "https://image.tmdb.org/t/p/w500/l3ciaQdEBQdlOP2Bkc7BV7VkPdK.jpg",
       "poster_douban": "",
       "tmdb_checked": true,
       "release_date": "2017-08-20"
@@ -8256,8 +8266,8 @@ window.INITIAL_MOVIES_DATA = {
       "rating": 0,
       "comment": "so call审美降级",
       "douban_url": "https://movie.douban.com/subject/34963556/",
-      "tmdb_url": "https://www.themoviedb.org/movie/10625",
-      "poster_tmdb": "https://image.tmdb.org/t/p/w500/fXm3YKXAEjx7d2tIWDg9TfRZtsU.jpg",
+      "tmdb_url": "https://www.themoviedb.org/movie/673593",
+      "poster_tmdb": "https://image.tmdb.org/t/p/w500/s5Z9zDA7CfG5RxQFVIXGPuOy70i.jpg",
       "poster_douban": "",
       "tmdb_checked": true,
       "release_date": "2024-01-10"
@@ -15199,8 +15209,8 @@ window.INITIAL_MOVIES_DATA = {
       "rating": 0,
       "comment": "不评分，看不下去，男的太恐怖了",
       "douban_url": "https://movie.douban.com/subject/35341588/",
-      "tmdb_url": "https://www.themoviedb.org/movie/607",
-      "poster_tmdb": "https://image.tmdb.org/t/p/w500/uLOmOF5IzWoyrgIF5MfUnh5pa1X.jpg",
+      "tmdb_url": "https://www.themoviedb.org/movie/780609",
+      "poster_tmdb": "https://image.tmdb.org/t/p/w500/jo1Kv3P3UgDVk7JnUFr2Cl8WWUM.jpg",
       "poster_douban": "",
       "tmdb_checked": true,
       "release_date": "2022-05-20"
@@ -19984,8 +19994,8 @@ window.INITIAL_MOVIES_DATA = {
       "rating": 3,
       "comment": "对于欣赏现代舞这件事我还有很长的一条路要走",
       "douban_url": "https://movie.douban.com/subject/3095514/",
-      "tmdb_url": "https://www.themoviedb.org/movie/11906",
-      "poster_tmdb": "https://image.tmdb.org/t/p/w500/5ya8jTbNZTrCFUx9OwpNBjCivXY.jpg",
+      "tmdb_url": "https://www.themoviedb.org/movie/361292",
+      "poster_tmdb": "https://image.tmdb.org/t/p/w500/dzWTnkert9EoiPWldWJ15dnfAFl.jpg",
       "poster_douban": "",
       "tmdb_checked": true,
       "release_date": "2018-09-01"
@@ -39547,10 +39557,10 @@ window.INITIAL_MOVIES_DATA = {
       "no": "0002",
       "douban_id": "35256195",
       "title_cn": "电锯人",
-      "title_orig": "劇場版 チェンソーマン レゼ篇",
-      "year": "2025",
-      "director": "吉原达矢",
-      "runtime": "100m",
+      "title_orig": "チェンソーマン",
+      "year": "2022",
+      "director": "中山龙",
+      "runtime": "24m",
       "genres": [
         "动画",
         "动作",
@@ -39561,12 +39571,13 @@ window.INITIAL_MOVIES_DATA = {
       "rating": 0,
       "comment": "",
       "douban_url": "https://movie.douban.com/subject/35256195/",
-      "tmdb_url": "https://www.themoviedb.org/movie/1218925",
-      "poster_tmdb": "https://image.tmdb.org/t/p/w500/dUbacBfy6M0EBLPssQhJFhtHxIU.jpg",
+      "tmdb_url": "https://www.themoviedb.org/tv/114410",
+      "poster_tmdb": "https://image.tmdb.org/t/p/w500/mIz0eKhzHuSPeRSePCyoCt9bKVp.jpg",
       "poster_douban": "",
-      "release_date": "2025",
+      "release_date": "2022-10-12",
       "title_en": "",
-      "tmdb_checked": true
+      "tmdb_checked": true,
+      "media_type": "tv"
     },
     {
       "no": "0001",
