@@ -1,7 +1,30 @@
 window.INITIAL_MOVIES_DATA = {
-  "updated_at": "2026-12-30T15:28:33.248Z",
+  "updated_at": "2027-01-01T02:27:11.694Z",
   "owner": "Midsummer Night",
   "movies": [
+    {
+      "douban_id": "35590275",
+      "title_cn": "贵公子",
+      "title_orig": "귀공자",
+      "year": "2023",
+      "director": "朴勋政",
+      "runtime": "118m",
+      "genres": [
+        "动作",
+        "惊悚",
+        "剧情"
+      ],
+      "watched_date": "2027-01-01",
+      "rating": 2,
+      "comment": "疯疯地在开朗个什么劲",
+      "douban_url": "https://movie.douban.com/subject/35590275/",
+      "tmdb_url": "https://www.themoviedb.org/movie/1057001",
+      "poster_tmdb": "https://image.tmdb.org/t/p/w500/a3G0rqGkk3qmfZsI2mOj1kftoZ1.jpg",
+      "poster_douban": "https://img3.doubanio.com/view/photo/l_ratio_poster/public/p2892069168.jpg",
+      "tmdb_checked": true,
+      "release_date": "2023-06-21",
+      "no": "1742"
+    },
     {
       "douban_id": "36343738",
       "title_cn": "哈利·波特与魔法石",
