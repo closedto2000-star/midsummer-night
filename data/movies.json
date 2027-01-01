@@ -1,7 +1,30 @@
 {
-  "updated_at": "2027-01-01T02:27:11.694Z",
+  "updated_at": "2027-01-01T14:23:09.623Z",
   "owner": "Midsummer Night",
   "movies": [
+    {
+      "douban_id": "36787273",
+      "title_cn": "沙丘3",
+      "title_orig": "Dune: Part Three",
+      "year": "2026",
+      "director": "丹尼斯·维伦纽瓦",
+      "runtime": "150m",
+      "genres": [
+        "科幻",
+        "剧情",
+        "动作"
+      ],
+      "watched_date": "2027-01-01",
+      "rating": 3,
+      "comment": "想那样做于是便那样做了",
+      "douban_url": "https://movie.douban.com/subject/36787273/",
+      "tmdb_url": "https://www.themoviedb.org/movie/1170608",
+      "poster_tmdb": "https://image.tmdb.org/t/p/w500/d43fvHQsIMa4kpyhKXw0haEJIvI.jpg",
+      "poster_douban": "https://img9.doubanio.com/view/photo/l_ratio_poster/public/p2937021716.jpg",
+      "tmdb_checked": true,
+      "release_date": "2026-12-15",
+      "no": "1743"
+    },
     {
       "douban_id": "35590275",
       "title_cn": "贵公子",
@@ -23,7 +46,9 @@
       "poster_douban": "https://img3.doubanio.com/view/photo/l_ratio_poster/public/p2892069168.jpg",
       "tmdb_checked": true,
       "release_date": "2023-06-21",
-      "no": "1742"
+      "no": "1742",
+      "imdb_id": "",
+      "media_type": ""
     },
     {
       "douban_id": "36343738",
