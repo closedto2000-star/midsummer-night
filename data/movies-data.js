@@ -1,5 +1,5 @@
 window.INITIAL_MOVIES_DATA = {
-  "updated_at": "2027-01-01T14:23:09.623Z",
+  "updated_at": "2027-01-02T02:17:27.666Z",
   "owner": "Midsummer Night",
   "movies": [
     {
@@ -23,7 +23,9 @@ window.INITIAL_MOVIES_DATA = {
       "poster_douban": "https://img9.doubanio.com/view/photo/l_ratio_poster/public/p2937021716.jpg",
       "tmdb_checked": true,
       "release_date": "2026-12-15",
-      "no": "1743"
+      "no": "1743",
+      "imdb_id": "",
+      "media_type": ""
     },
     {
       "douban_id": "35590275",
